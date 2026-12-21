@@ -1,0 +1,32 @@
+{
+ "id": "google-check",
+ "about": "The once-a-day check of Google's flag on this network (the lead, 2026-12-05/07): one search load, what Google shows; never a CAPTCHA touched.",
+ "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }; const imagesShown = () => [...document.images].filter(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().top < innerHeight && i.getBoundingClientRect().bottom > 0).length",
+ "steps": [
+  {
+   "open": "https://www.google.com/search?q=web+browser",
+   "name": "open"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded"
+  },
+  {
+   "sleep": 2000,
+   "name": "settle"
+  },
+  {
+   "check": "!/unusual traffic|sorry\\/index|recaptcha/i.test(document.body.innerText + location.href)",
+   "name": "not-challenged"
+  },
+  {
+   "check": "deepAll('#search a h3, #rso a h3').length > 0",
+   "name": "results"
+  },
+  {
+   "shot": true,
+   "name": "shot"
+  }
+ ]
+}

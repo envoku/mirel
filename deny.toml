@@ -1,0 +1,96 @@
+# cargo-deny configuration: security advisories, licences, duplicate
+# crates and dependency sources. Run locally with `cargo deny check`.
+
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+# The text stack rests on two crates whose author has declared them
+# unmaintained. They are the shaping and font-parsing engine of this
+# project (roadmap decision D7), so moving off them is a design decision
+# with a note of its own, not a line here; until it is taken, the two
+# advisories are acknowledged rather than fail every build, and a
+# vulnerability in either would still be a separate advisory that fails.
+ignore = [
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained; the font parser behind text, pending roadmap decision D7" },
+    { id = "RUSTSEC-2026-0206", reason = "rustybuzz is unmaintained; the shaper behind text, pending roadmap decision D7" },
+    # clipboard-win 5.4.1 (arboard's, the shell's clipboard) was yanked on
+    # 2026-10-23; a later release would be a download the maintainer
+    # approves. Until then the one version is acknowledged.
+    { crate = "clipboard-win@5.4.1", reason = "yanked upstream; its replacement awaits the maintainer's approval to download" },
+    # rav1d (M40, D36) builds its decoder with paste's macros: code that
+    # runs in the compiler, none of it in the browser.
+    { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained; a compile-time macro crate of rav1d's, nothing of it runs (M40, D36)" },
+]
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "BSL-1.0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+    "OFL-1.1",
+    "AGPL-3.0-only",
+    # rav1d's to_method (M40): a dedication to the public domain.
+    "CC0-1.0",
+]
+
+[bans]
+# A crate in the tree twice is more code in the binary and one more
+# thing to track advisories for. Every duplicate below is upstream's to
+# converge (the windowing and font crates pinning older generations of
+# the same crate, the clipboard crate a newer generation of the macOS
+# bindings than the windowing crate's, and the GPU crates newer
+# generations of the hashing, error and macOS-binding crates than the
+# windowing crate's), so each is skipped by name rather than by
+# version, and the versions move without touching this file. What the deny catches is a new name joining the list: a
+# duplicate this repository introduced, which wants a look before it is
+# accepted.
+multiple-versions = "deny"
+wildcards = "allow"
+skip = [
+    { name = "bitflags" },
+    { name = "block2" },
+    { name = "getrandom" },
+    { name = "hashbrown" },
+    { name = "linux-raw-sys" },
+    { name = "miniz_oxide" },
+    { name = "objc2" },
+    { name = "objc2-app-kit" },
+    { name = "objc2-foundation" },
+    { name = "rustix" },
+    { name = "syn" },
+    { name = "thiserror" },
+    { name = "thiserror-impl" },
+    # The canvas (M30) needs 0.12's gradients; the windowing crate's
+    # Wayland decorations, on Linux alone, pin 0.11.
+    { name = "tiny-skia" },
+    { name = "tiny-skia-path" },
+    { name = "windows-sys" },
+    # rav1d (M40) pins 0.7; the rest of the tree is on 0.8.
+    { name = "zerocopy" },
+    { name = "zerocopy-derive" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# MirelJS, the second script engine (J5), pinned by commit in crates/js.
+allow-git = []

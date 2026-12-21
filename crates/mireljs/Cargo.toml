@@ -1,0 +1,19 @@
+[package]
+# MirelJS, the Mirel Suite's own JavaScript engine (docs/design.md).
+# It depends on nothing outside `std`; a dependency is argued in a
+# commit of its own.
+name = "mireljs"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.85"
+license = "MPL-2.0"
+description = "A JavaScript engine written from scratch in safe Rust"
+publish = false
+
+
+[features]
+# Collect at every allocation and check every local, so that a rooting
+# bug fails the first test that reaches it (docs/design.md section 1.4).
+gc-stress = []
+
+[dependencies]

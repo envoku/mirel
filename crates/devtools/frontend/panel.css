@@ -1,0 +1,169 @@
+/* The panel's theme (M36): its colours declared once on :root, for a
+   light scheme and again for a dark one, as about:mirel's are. */
+:root {
+  --page: #ffffff;
+  --bar: #eff1f5;
+  --text: #4c4f69;
+  --quiet: #8c8fa1;
+  --line: #ccd0da;
+  --accent: #1e66f5;
+  --warn: #df8e1d;
+  --error: #d20f39;
+  --selected: #dce0e8;
+  --mono: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e2e;
+    --bar: #181825;
+    --text: #cdd6f4;
+    --quiet: #6c7086;
+    --line: #313244;
+    --accent: #89b4fa;
+    --warn: #f9e2af;
+    --error: #f38ba8;
+    --selected: #313244;
+  }
+}
+/* The page is the panel's height exactly: its panes scroll, it does
+   not. */
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--page);
+  color: var(--text);
+  font-family: sans-serif;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+#tabs {
+  display: flex;
+  flex: 0 0 auto;
+  background-color: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+#tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background-color: transparent;
+  color: var(--text);
+  padding: 4px 12px;
+  font-size: 12px;
+}
+#tabs button.on { border-bottom-color: var(--accent); }
+#inspected {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  color: var(--quiet);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#panes { flex: 1 1 auto; min-height: 0; position: relative; }
+.pane { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: auto; }
+.pane.off { display: none; }
+.mono { font-family: monospace; font-size: var(--mono); }
+.quiet { color: var(--quiet); }
+
+/* The console (M36.1). */
+.console { display: flex; flex-direction: column; overflow: hidden; }
+.bar {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--bar);
+}
+.bar button, .bar input {
+  font-size: 12px;
+  color: var(--text);
+  background-color: var(--page);
+  border: 1px solid var(--line);
+}
+.bar button.level { color: var(--quiet); }
+.bar button.level.on { color: var(--text); background-color: var(--selected); }
+.lines { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.entry {
+  padding: 1px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.entry.hidden { display: none; }
+.entry.warn { color: var(--warn); }
+.entry.error { color: var(--error); }
+.entry.input { color: var(--accent); }
+.place { float: right; margin-left: 8px; }
+.group { padding-left: 16px; }
+.group.closed { display: none; }
+.group-head { font-weight: bold; }
+.stack { padding-left: 16px; color: var(--quiet); }
+.toggle::before { content: "\25B8 "; }
+.toggle.open::before { content: "\25BE "; }
+.tree { padding-left: 16px; }
+.name { color: var(--accent); }
+.v-string { color: var(--error); }
+.v-number, .v-bool, .v-bigint { color: var(--accent); }
+.v-null, .v-function, .quiet { color: var(--quiet); }
+.v-node { color: var(--accent); text-decoration: underline; }
+.table { border-collapse: collapse; }
+.table th, .table td { border: 1px solid var(--line); padding: 0 4px; text-align: left; }
+.prompt {
+  flex: 0 0 auto;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 2px 8px;
+  color: var(--text);
+  background-color: var(--page);
+}
+
+/* The element inspector (M36.2). */
+.elements { display: flex; flex-direction: column; overflow: hidden; }
+.split { display: flex; flex: 1 1 auto; min-height: 0; }
+.dom { flex: 3 1 0; overflow: auto; border-right: 1px solid var(--line); }
+.side { flex: 2 1 0; overflow: auto; }
+.heading {
+  padding: 2px 8px;
+  background-color: var(--bar);
+  border-bottom: 1px solid var(--line);
+  font-weight: bold;
+}
+.line { white-space: nowrap; padding-right: 8px; }
+.line:hover { background-color: var(--bar); }
+.line.selected { background-color: var(--selected); }
+.leaf { display: inline-block; width: 12px; }
+.tag { color: var(--accent); }
+.attr-name { color: var(--warn); }
+.attr-value { color: var(--error); }
+.text { color: var(--text); }
+.rule { padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.rule-head .source { float: right; }
+.decl { padding-left: 12px; white-space: pre-wrap; }
+.decl.overridden { text-decoration: line-through; color: var(--quiet); }
+.check { margin: 0 4px 0 0; }
+.add { width: 90%; margin-left: 12px; font-family: monospace; font-size: var(--mono); }
+.edit { font-family: monospace; font-size: var(--mono); }
+.bar button.on { background-color: var(--selected); }
+
+/* The network log (M36.3). */
+.network { display: flex; flex-direction: column; overflow: hidden; }
+.requests { flex: 3 1 0; overflow: auto; border-right: 1px solid var(--line); }
+.detail { flex: 2 1 0; overflow: auto; }
+.request { display: flex; gap: 8px; padding: 1px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.request.selected { background-color: var(--selected); }
+.request.failed { color: var(--error); }
+.req-name { flex: 1 1 auto; overflow: hidden; }
+.req-status, .req-type, .req-size, .req-time { flex: 0 0 auto; color: var(--quiet); }
+.bar button.kind.on { background-color: var(--selected); }
+.section { padding: 2px 0; }
+.body-text { margin: 0; padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* What a site keeps (M36.8). */
+.storage { display: flex; flex-direction: column; overflow: hidden; }
+.store-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.usage { margin-left: auto; align-self: center; }
+.database { padding: 2px 8px; }
+.remove { font-size: 11px; }

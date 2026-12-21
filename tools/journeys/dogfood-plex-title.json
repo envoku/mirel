@@ -1,0 +1,80 @@
+{
+ "id": "dogfood-plex-title",
+ "about": "Plex, logged out: the home loads with its posters, a title from a Free row opens, and its Watch Free opens the player. With Google's hosts blocked, as in every automated run, the player's expected end is Plex's ad-blocker wall, as the user (uBlock Origin) meets it (the lead, 2026-12-08); a video playing counts too.",
+ "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }; const imagesShown = () => [...document.images].filter(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().top < innerHeight && i.getBoundingClientRect().bottom > 0).length",
+ "steps": [
+  {
+   "open": "https://watch.plex.tv/",
+   "name": "open"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded"
+  },
+  {
+   "sleep": 4000,
+   "name": "settle"
+  },
+  {
+   "check": "imagesShown() >= 6",
+   "name": "posters"
+  },
+  {
+   "shot": true,
+   "name": "home"
+  },
+  {
+   "check": "(() => { const link = \"a[href*='/movie/'], a[href*='/show/']\"; for (const h of document.querySelectorAll('h2, h3')) { if (!/^\\s*Free(?![a-z])/.test(h.textContent || '')) continue; let row = h.parentElement; while (row && !row.querySelector(link)) row = row.parentElement; if (!row || row.querySelectorAll('h2, h3').length !== 1) continue; const a = row.querySelector(link); a.setAttribute('data-journey', 'title'); return a.getAttribute('href'); } return false; })()",
+   "name": "free-title-marked"
+  },
+  {
+   "click": "[data-journey='title']",
+   "name": "open-title"
+  },
+  {
+   "wait": "/\\/(movie|show)\\//.test(location.pathname) && document.readyState === 'complete'",
+   "timeout": 30000,
+   "name": "title-page"
+  },
+  {
+   "sleep": 3000,
+   "name": "title-settle"
+  },
+  {
+   "check": "imagesShown() >= 1",
+   "name": "title-art"
+  },
+  {
+   "shot": true,
+   "name": "title"
+  },
+  {
+   "check": "(() => { const b = [...document.querySelectorAll('button, a')].find(e => /^(Play|Watch Free|Play Now|Watch Now Free)$/i.test(e.textContent.trim())); if (b) b.setAttribute('data-journey', 'play'); return !!b; })()",
+   "name": "play-offered"
+  },
+  {
+   "click": "[data-journey='play']",
+   "name": "play"
+  },
+  {
+   "wait": "/\\/watch\\//.test(location.pathname) && (/turn off your ad blockers/i.test(document.body.innerText) || !!deep('video'))",
+   "timeout": 30000,
+   "name": "player-opened"
+  },
+  {
+   "sample": "/turn off your ad blockers/i.test(document.body.innerText) ? 'ad-block wall' : (deep('video') ? 'video' : 'neither')",
+   "every": 500,
+   "for": 600,
+   "name": "player-end"
+  },
+  {
+   "shot": true,
+   "name": "player"
+  },
+  {
+   "requests": true,
+   "name": "requests"
+  }
+ ]
+}

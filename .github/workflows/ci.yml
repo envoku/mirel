@@ -1,0 +1,417 @@
+name: CI
+
+# Every action is pinned to a commit hash (the version follows in a
+# comment); the pins are moved by hand. The workflow token can only read.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Every night at 04:17 UTC (M33.6): the fuzz targets get a long run
+  # against the corpus they have grown, which a minute a push never
+  # reaches.
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzz_seconds:
+        description: How long each fuzz target runs, in seconds
+        required: false
+        default: "60"
+
+# A newer push to a branch cancels its older push's run, which only
+# backs the queue up: every push is gated before it goes, and push.sh
+# reads main's latest finished run, a cancelled one no verdict (the
+# lead's ruling, 2026-12-07). Scheduled runs and pull requests keep
+# their own groups.
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: fmt + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: cargo fmt --all -- --check
+      # The fuzz targets are their own crate rather than a workspace
+      # member, so `--all` above does not reach them.
+      - run: cargo fmt --manifest-path fuzz/Cargo.toml -- --check
+      - run: cargo fmt --manifest-path crates/mireljs/fuzz/Cargo.toml -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The one-process build (M34.6): the shell without its renderers.
+      - run: cargo clippy -p mirel-browser --all-targets --features single-process --locked -- -D warnings
+      # Record and replay of the network (net's `replay`): journeys only,
+      # in no shipped build, so linted here on its own.
+      - run: cargo clippy -p mirel-browser -p net --all-targets --features mirel-browser/replay,net/test-server --locked -- -D warnings
+      # T3.4: only `net` opens network connections and speaks TLS
+      # (docs/design/net.md, "The layering contract").
+      - name: network code only in net
+        run: |
+          if grep -rnwE 'TcpStream|UdpSocket|ToSocketAddrs|rustls' \
+              --include='*.rs' --include='Cargo.toml' crates fuzz \
+              | grep -v '^crates/net/'; then
+            echo "::error::network code outside crates/net"
+            exit 1
+          fi
+      # T3.2 (M33.5): `unsafe` only in the files reviewed for it, each
+      # block argued; the list and the check are tools/ci/unsafe-allowlist.sh,
+      # which the local gate runs too, so that the two cannot differ.
+      - name: unsafe only in the reviewed files
+        run: bash tools/ci/unsafe-allowlist.sh
+
+  audit:
+    name: advisories + licenses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check advisories licenses bans sources
+      # cargo audit itself, rather than the action around it: the action
+      # posts its findings as a check run, which needs a token that can
+      # write checks, and fails the job when it cannot; the command's own
+      # exit code says what matters (a vulnerability fails, an unmaintained
+      # crate warns), and installing a built binary is faster than
+      # compiling one.
+      - uses: taiki-e/install-action@e67fa11c4b9316fa714ddf0abed07a0c3143b95b # v2.87.4
+        with:
+          tool: cargo-audit@0.22.2
+      - run: cargo audit --file Cargo.lock
+      # The fuzz targets have their own lockfile and their own tree; it is
+      # not in a release, but a vulnerability there is still worth knowing
+      # about.
+      - run: cargo audit --file fuzz/Cargo.lock
+
+  # No secret in any commit (2026-11-18): gitleaks, MIT, a pinned
+  # release whose checksum is checked here (the release's own list,
+  # verified when it was pinned), over every commit the clone has, on
+  # every push. Its findings are printed redacted. The licensed action
+  # is not used. The pin is moved by hand, with its checksum. It reads
+  # /.gitleaks.toml: the default rules, and Wycheproof's vector files
+  # allowed by path, each held to its manifest by the crypto crate's
+  # every_file_here_is_upstreams test (G255).
+  secrets:
+    name: secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: gitleaks 8.30.1 over the whole history
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" \
+            | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --log-opts="--all" --redact --no-banner
+
+  sweep-driver:
+    # The site sweep's driver (tools/sweep/sweep.mjs): its own parts, the
+    # PNG reader, the likeness, the console's grouping and the causes'
+    # ranking, with no browser and no network. The capture it drives is
+    # the shell's, which the test job holds to its fixture pages.
+    name: sweep driver
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: node --version
+      - run: node --test tools/sweep/sweep.test.mjs
+
+  test:
+    # The tests shape, measure and draw the font the text crate bundles
+    # for them, so no runner needs a system font and every runner
+    # measures the same.
+    name: test (${{ matrix.os }})
+    # Off the web (2026-11-19): a test that reaches a host no rule of its
+    # puts on this machine is refused at once, and the refusal names it
+    # (net's transport, MIREL_TEST_OFFLINE). Two shell tests had fetched
+    # the real web unseen, and timed out on the runners.
+    env:
+      MIREL_TEST_OFFLINE: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      # Mesa's software Vulkan driver, so that the GPU backend's tests
+      # and its equivalence suite against the software backend (M19.3)
+      # run here; where no adapter exists they say so and pass.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+      - run: cargo build --workspace --all-targets --locked
+      # Windows's runners have no GPU but a software rasterizer, on which
+      # a wgpu device crashes the tests' process (2026-10-15): there the
+      # GPU backend is held to Vulkan, which they lack, and its tests say
+      # so and pass. Linux's job runs them on Mesa's software Vulkan.
+      - if: runner.os == 'Windows'
+        run: echo "WGPU_BACKEND=vulkan" >> "$GITHUB_ENV"
+        shell: bash
+      # macOS's runner takes the web-platform tests about 2.5 times as
+      # long as the reference machine (1,090 s against 430 s): a test
+      # whose page plays media or renders sound, in real time, is given
+      # three times its wait there, as wptrunner's --timeout-multiplier
+      # gives a slow runner (crates/engine/tests/wpt.rs; CI 44740188267,
+      # preserves-pitch.html).
+      - if: runner.os == 'macOS'
+        run: echo "MIREL_WPT_TIMEOUT_MULTIPLIER=3" >> "$GITHUB_ENV"
+        shell: bash
+      # Every test binary runs, and the step after too, whatever fails:
+      # one run says all that does.
+      - run: cargo test --workspace --locked --no-fail-fast
+      # A test binary a signal ends names no test (2026-11-20: the render
+      # crate's, SIGSEGV, on Linux, whose wgpu tests run on Mesa's software
+      # Vulkan): when the step above failed, the render crate's tests run
+      # again one at a time with backtraces, each named as it starts, so
+      # that a crash says which test, and whether it needs the others
+      # running beside it.
+      - if: ${{ failure() }}
+        run: cargo test -p render --locked --no-fail-fast -- --test-threads=1
+        env:
+          RUST_BACKTRACE: 1
+      # And the shell's tests once more as one process (M34.6).
+      - if: ${{ !cancelled() }}
+        run: cargo test -p mirel-browser --features single-process --locked --no-fail-fast
+      # And record and replay's own tests, compiled out of the above.
+      - if: ${{ !cancelled() }}
+        run: cargo test -p net --lib --features replay,test-server --locked --no-fail-fast -- replay
+      # And the shell's replay sweep (the replay clock, 2026-12-07): on
+      # Windows, whose renderer sandbox keeps it from an archive in the
+      # temporary folder, which its browser's command line answers.
+      - if: runner.os == 'Windows' && !cancelled()
+        run: cargo test -p mirel-browser --features replay --test sweep --locked --no-fail-fast -- replay
+      # The GPU crash lives on here (render's 2026-11-23, CI 45236775964;
+      # the engine's 2026-12-07, CI 47854655870): the GPU tests take turns
+      # on Linux and every wgpu instance, adapter and device is made in the
+      # loader's turn (crates/render/src/gpu.rs). This step runs render's
+      # tests and the engine's GPU and WebGL ones side by side as before,
+      # under gdb, up to ten times each, keeping every thread's backtrace
+      # of a crash as an artifact. It never turns the run red.
+      - if: runner.os == 'Linux' && !cancelled()
+        name: GPU crash watch (side by side, under gdb)
+        continue-on-error: true
+        timeout-minutes: 30
+        shell: bash
+        env:
+          MIREL_RENDER_GPU_PARALLEL: "1"
+          RUST_BACKTRACE: "1"
+          # The binaries run here are run by gdb, not cargo, which gives
+          # .cargo/config.toml's stack to the threads otherwise: without
+          # it no page's scripts run.
+          RUST_MIN_STACK: "41943040"
+        run: |
+          sudo apt-get install -y --no-install-recommends gdb
+          lib() {
+            cargo test -p "$1" --lib --locked --no-run --message-format=json               | jq -r --arg name "$1" 'select(.reason == "compiler-artifact" and .executable != null and .target.name == $name) | .executable'               | head -n 1
+          }
+          mkdir -p gpu-crash
+          watch() {
+            crate=$1; shift
+            bin=$(lib "$crate")
+            for i in $(seq 1 10); do
+              out="gpu-crash/$crate-run-$i.txt"
+              gdb -q -batch -ex 'handle SIGPIPE nostop noprint' -ex run                 -ex 'thread apply all bt' --args "$bin" "$@" > "$out" 2>&1 || true
+              if grep -q 'received signal' "$out"; then
+                echo "$crate's GPU tests crashed on run $i; backtrace in the gpu-crash artifact"
+                break
+              fi
+              rm "$out"
+            done
+          }
+          watch render
+          watch engine gpu:: webgl::
+      - if: runner.os == 'Linux' && !cancelled()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gpu-crash
+          path: gpu-crash
+          if-no-files-found: ignore
+
+  windowed:
+    # The browser left alone in a real window uses next to no CPU
+    # (crates/shell/tests/idle_cpu.rs). The Windows runner shows the
+    # window (tried 2026-11-13: the static page 0%, the clock under 1%
+    # of a core in each process).
+    name: windowed (windows)
+    runs-on: windows-latest
+    env:
+      MIREL_WINDOWED_TESTS: "1"
+      MIREL_TEST_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: cargo test -p mirel-browser --test idle_cpu --locked -- --nocapture
+
+  mireljs:
+    # The js crate with its second script engine, MirelJS (J5), built in
+    # beside QuickJS-ng: every js test, the MirelJS backend's with them.
+    # Its feature is off by default and in no shipped build until J7; its
+    # tests run here, not in the local gate (the lead, 2026-12-05).
+    name: js on MirelJS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: cargo clippy -p js --features mireljs --all-targets --locked -- -D warnings
+      - run: cargo test -p mireljs --locked
+      - run: cargo test -p js --features mireljs --locked --no-fail-fast
+
+  restyle-crosscheck:
+    # Every restyle narrowed to what a change reaches is checked against
+    # a whole cascade of the document (the style crate's
+    # crosscheck feature; 2026-12-08, :has() narrowed for Proton's
+    # Tailwind rules): a page with an element styled otherwise fails the
+    # runner, unless its expectations already name its failures, and so
+    # does a run that checked none. On WPT's css/selectors pages,
+    # whose :has() and invalidation tests are the narrowing's own. No
+    # site's recorded replay runs here: an archive holds another site's
+    # pages, which stay out of the repository.
+    name: restyle crosscheck (css/selectors)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      # The style crate's tests with the check built in: its own test,
+      # that a stale `:has()` answer planted is reported, among them.
+      - run: cargo test -p style --features crosscheck --lib --locked
+      - name: css/selectors with every narrowed restyle checked
+        shell: bash
+        env:
+          WPT_ONLY: css/selectors/
+          MIREL_TEST_OFFLINE: "1"
+        run: |
+          cargo test -p engine --features style-crosscheck --test wpt --locked -- --nocapture 2>&1             | tee crosscheck.log
+          grep -q "restyle crosscheck: .* restyles checked" crosscheck.log             || { echo "no narrowed restyle was checked"; exit 1; }
+
+  benches:
+    # T4.2 (M35.1): every benchmark is built and run once, in its quick
+    # mode, so that one that no longer builds or panics fails the push.
+    # Its numbers say nothing on a shared runner; they are taken on the
+    # maintainer's machine, by turns (T4.3, docs/perf-budgets.md).
+    name: benches (quick)
+    runs-on: ubuntu-latest
+    env:
+      MIREL_BENCH_QUICK: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+      - run: cargo bench --workspace --locked --benches
+
+  fuzz:
+    name: fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    # A backstop: a target whose inputs grew slow runs on until libFuzzer
+    # next looks at its clock, between inputs, which held a push run open
+    # for hours (2026-11-18, 30 times slower). Push runs' fuzz jobs took 6
+    # to 43 minutes and the nightly's 34 to 56; past these, the job is
+    # red, not stuck.
+    timeout-minutes: ${{ github.event_name == 'schedule' && 100 || 75 }}
+    # A minute from an empty corpus explores very little, so each target's
+    # corpus is carried between runs in the actions cache and every run
+    # starts from what the last one found, and from the seeds committed
+    # under fuzz/seeds (M33.6). The nightly run gets half an hour a
+    # target on top of that; a cache entry no run has restored for
+    # a week is evicted, and the corpus then starts from nothing again,
+    # which costs coverage but never correctness.
+    # The repository pins the stable toolchain in rust-toolchain.toml, which
+    # would override the nightly installed below for cargo-fuzz's own build
+    # and make its -Z sanitizer flags fail. RUSTUP_TOOLCHAIN wins over the
+    # file, so every cargo/rustc call in this job uses nightly.
+    env:
+      RUSTUP_TOOLCHAIN: nightly
+      # The prebuilt cargo-fuzz is a static musl binary and takes its own
+      # build triple as the default target; musl has no std installed here
+      # and cannot use the address sanitizer, so the target is named.
+      FUZZ_TARGET_TRIPLE: x86_64-unknown-linux-gnu
+    strategy:
+      fail-fast: false
+      # The nightly's half hour a target, all at once, held every runner
+      # the account has for over two hours, and a push run queued behind
+      # it for three (2026-11-22, run 45027224085): the nightly takes
+      # eight runners at a time, leaving the rest to pushes, which take
+      # as many as they like.
+      max-parallel: ${{ github.event_name == 'schedule' && 8 || 64 }}
+      matrix:
+        target: [html_parse, css_stylesheet, selector_parse, style_document, pipeline, mutation, encoding_decode, url_parse, mime_sniff, http_response, media_query, values, animations, image_decode, script, dom_api, input, csp, referrer, hsts, frames, cookies, storage, http_cache, wasm, canvas, clone, xml_parse, svg, ipc_decode, devtools_json, idb_keys, idb_ops, content_disposition, hpack, h2_client, preload_scan, cache_api, sw_registry, media_demux, av1_decode, audio_graph, gpu_wire, webgpu_ops, glsl_parse, webgl_ops, websocket, event_stream, crypto_import, crypto_supports, crypto_pq, crypto_gcm, crypto_rsa_roundtrip, bytes_in]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@d1031067263f94b142dd6c0ce24c5eb9d02d52a0 # master
+        with:
+          toolchain: nightly
+      - uses: taiki-e/install-action@e67fa11c4b9316fa714ddf0abed07a0c3143b95b # v2.87.4
+        with:
+          tool: cargo-fuzz@0.13.2
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: fuzz
+      # The inputs earlier runs found. The key carries the run number so
+      # every run saves a new entry, and the prefix restores the newest
+      # matching one; libfuzzer minimises the directory as it goes, so it
+      # does not grow without bound.
+      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      # webgpu_ops and webgl_ops drive a GPU service: the engine's gpu
+      # feature, and Mesa's software Vulkan (lavapipe) for its adapter.
+      - if: matrix.target == 'webgpu_ops' || matrix.target == 'webgl_ops'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+      - name: Fuzz
+        env:
+          SECONDS_PER_TARGET: ${{ inputs.fuzz_seconds || (github.event_name == 'schedule' && 1800 || 60) }}
+          # Leaks inside lavapipe, which LeakSanitizer cannot follow, are
+          # not ours (fuzz/lsan-suppressions.txt says which and why).
+          LSAN_OPTIONS: suppressions=${{ github.workspace }}/fuzz/lsan-suppressions.txt
+        # An input is a failure past 30 s (-timeout): the slowest a green
+        # run's targets took under the address sanitizer was 12 s.
+        # A page nested to the parser's cap needs about 17 MiB of stack
+        # under the address sanitizer (engine::STACK_SIZE): more than the
+        # main thread's 8 MiB. Its output kept (bash's pipefail fails the
+        # step with it) for the throughput check below.
+        shell: bash
+        run: |
+          ulimit -s 65536
+          mkdir -p fuzz/corpus/${{ matrix.target }} fuzz/seeds/${{ matrix.target }}
+          cargo fuzz run --target "$FUZZ_TARGET_TRIPLE" ${{ (matrix.target == 'webgpu_ops' || matrix.target == 'webgl_ops') && '--features gpu' || '' }} ${{ matrix.target }} \
+            fuzz/corpus/${{ matrix.target }} fuzz/seeds/${{ matrix.target }} \
+            -- -max_total_time="$SECONDS_PER_TARGET" -max_len=4096 -rss_limit_mb=2048 -timeout=30 \
+            2>&1 | tee fuzz-run.log
+      # A push run's rate (libFuzzer's last line, "Done N runs in T
+      # second(s)") under the target's floor (fuzz/throughput-floors.txt, a
+      # tenth of its slowest over three green push runs) fails the job,
+      # which says the rate measured and the floor wanted. The nightly's
+      # longer runs have rates of their own, and no floor.
+      - name: Throughput
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        run: bash fuzz/throughput.sh ${{ matrix.target }} fuzz-run.log fuzz/throughput-floors.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: fuzz-${{ matrix.target }}-crash
+          path: fuzz/artifacts

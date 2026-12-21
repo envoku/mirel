@@ -1,0 +1,295 @@
+{
+  "id": "tabs-return",
+  "about": "Seven heavy sites in tabs (the user's Plex and Proton among them, logged out), each switched away from and back to. Passes only if the frames at 0, 50, 100 and 250 ms after the switch back each match the page as it was before it was left: at most 2% of its pixels outside video and frames more than 24 apart in a channel. Also the requests made on return (Chrome: about 0) and how long the switch takes.",
+  "windowed": true,
+  "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }",
+  "steps": [
+    {
+      "open": "https://www.youtube.com/",
+      "name": "open-youtube"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-youtube"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-youtube"
+    },
+    {
+      "requests": true,
+      "name": "requests-youtube"
+    },
+    {
+      "keep": true,
+      "mask": "video, iframe",
+      "name": "before-youtube"
+    },
+    {
+      "newTab": "https://github.com/rust-lang/rust",
+      "name": "open-github"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-github"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-github"
+    },
+    {
+      "requests": true,
+      "name": "requests-github"
+    },
+    {
+      "keep": true,
+      "mask": "video, iframe",
+      "name": "before-github"
+    },
+    {
+      "newTab": "https://www.bbc.com/",
+      "name": "open-bbc"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-bbc"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-bbc"
+    },
+    {
+      "requests": true,
+      "name": "requests-bbc"
+    },
+    {
+      "keep": true,
+      "mask": "video, iframe",
+      "name": "before-bbc"
+    },
+    {
+      "newTab": "https://www.theverge.com/",
+      "name": "open-verge"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-verge"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-verge"
+    },
+    {
+      "requests": true,
+      "name": "requests-verge"
+    },
+    {
+      "keep": true,
+      "mask": "video, iframe",
+      "name": "before-verge"
+    },
+    {
+      "newTab": "https://watch.plex.tv/",
+      "name": "open-plex"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-plex"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-plex"
+    },
+    {
+      "requests": true,
+      "name": "requests-plex"
+    },
+    {
+      "keep": true,
+      "mask": "video, iframe",
+      "name": "before-plex"
+    },
+    {
+      "newTab": "https://proton.me/mail",
+      "name": "open-proton"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-proton"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-proton"
+    },
+    {
+      "requests": true,
+      "name": "requests-proton"
+    },
+    {
+      "keep": true,
+      "mask": "video, iframe",
+      "name": "before-proton"
+    },
+    {
+      "newTab": "https://en.wikipedia.org/wiki/Web_browser",
+      "name": "open-wikipedia"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded-wikipedia"
+    },
+    {
+      "sleep": 3000,
+      "name": "settle-wikipedia"
+    },
+    {
+      "requests": true,
+      "name": "requests-wikipedia"
+    },
+    {
+      "switch": 0,
+      "name": "switch-youtube"
+    },
+    {
+      "frames": [
+        0,
+        50,
+        100,
+        250
+      ],
+      "against": "before-youtube",
+      "tolerance": 0.02,
+      "name": "frames-youtube"
+    },
+    {
+      "sleep": 2000,
+      "name": "back-youtube"
+    },
+    {
+      "requests": true,
+      "name": "again-youtube"
+    },
+    {
+      "switch": 1,
+      "name": "switch-github"
+    },
+    {
+      "frames": [
+        0,
+        50,
+        100,
+        250
+      ],
+      "against": "before-github",
+      "tolerance": 0.02,
+      "name": "frames-github"
+    },
+    {
+      "sleep": 2000,
+      "name": "back-github"
+    },
+    {
+      "requests": true,
+      "name": "again-github"
+    },
+    {
+      "switch": 2,
+      "name": "switch-bbc"
+    },
+    {
+      "frames": [
+        0,
+        50,
+        100,
+        250
+      ],
+      "against": "before-bbc",
+      "tolerance": 0.02,
+      "name": "frames-bbc"
+    },
+    {
+      "sleep": 2000,
+      "name": "back-bbc"
+    },
+    {
+      "requests": true,
+      "name": "again-bbc"
+    },
+    {
+      "switch": 3,
+      "name": "switch-verge"
+    },
+    {
+      "frames": [
+        0,
+        50,
+        100,
+        250
+      ],
+      "against": "before-verge",
+      "tolerance": 0.02,
+      "name": "frames-verge"
+    },
+    {
+      "sleep": 2000,
+      "name": "back-verge"
+    },
+    {
+      "requests": true,
+      "name": "again-verge"
+    },
+    {
+      "switch": 4,
+      "name": "switch-plex"
+    },
+    {
+      "frames": [
+        0,
+        50,
+        100,
+        250
+      ],
+      "against": "before-plex",
+      "tolerance": 0.02,
+      "name": "frames-plex"
+    },
+    {
+      "sleep": 2000,
+      "name": "back-plex"
+    },
+    {
+      "requests": true,
+      "name": "again-plex"
+    },
+    {
+      "switch": 5,
+      "name": "switch-proton"
+    },
+    {
+      "frames": [
+        0,
+        50,
+        100,
+        250
+      ],
+      "against": "before-proton",
+      "tolerance": 0.02,
+      "name": "frames-proton"
+    },
+    {
+      "sleep": 2000,
+      "name": "back-proton"
+    },
+    {
+      "requests": true,
+      "name": "again-proton"
+    }
+  ]
+}

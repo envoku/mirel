@@ -1,0 +1,8 @@
+# Pages the style crosscheck finds restyled stale (the style-crosscheck
+# feature): the elements it finds styled otherwise than a whole cascade
+# styles them, each page's count. A page not here with any, or one here
+# with more, fails; one here with fewer asks for its number lowered.
+# Page, a tab, the count, a tab, why.
+css/selectors/invalidation/host-pseudo-class-in-has.html	4	:host() inside :has() in a shadow tree: its answers not moved by the host's class (gap batch H, expectations.txt)
+css/selectors/invalidation/host-context-pseudo-class-in-has.html	4	:host-context() inside :has(): the same (gap batch H, expectations.txt)
+css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html	1	an element unassigned from its slot keeps its style (gap batch H, expectations.txt)

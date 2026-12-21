@@ -1,0 +1,3 @@
+# The tests of these files that fail, each with its reason. One named
+# here that passes fails the run (tests/html5lib_tree.rs). None fails:
+# the scripted_* files are the engine's (loader::html5lib_tests).

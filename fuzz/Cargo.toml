@@ -1,0 +1,453 @@
+# Fuzz targets for everything that parses text from a page: the
+# Encoding Standard's decoders, the URL parser, MIME types and sniffing,
+# the HTTP/1.1 response reader, the HTML parser, the CSS tokenizer and
+# parser, the selector parser, the cascade, and the whole pipeline
+# through to a raster; for the image decoders; and for the engine whose
+# document changes in place, held to a full pass over it; and for
+# scripts, which run under their limits, and the policies that say which
+# may run; and for the cookie jar; and for sequences of DOM calls a page's script makes, and of
+# the input a page's controls are used through; and for Web Storage over
+# the profile, and the HTTP cache; and for WebAssembly modules, valid
+# ones made by wasm-smith and any bytes besides; and for the 2D canvas
+# context alone; and for a message's serialized form, made again in a
+# realm; and for the XML parser and SVG, read, drawn, hit and asked (M32);
+# and for the DevTools' JSON, and IndexedDB's keys and store (M36); and
+# for media's containers and decoders, AV1's among them, and Web Audio's
+# graphs (M40).
+# Not a workspace member: libfuzzer needs nightly, and the normal build
+# must not.
+# `cargo +nightly fuzz run <target>` from the repository root; CI runs
+# each target for a short while on every push and for longer weekly.
+
+[package]
+name = "mirel-browser-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[features]
+# The GPU service, for `webgpu_ops` and `webgl_ops` alone (M41).
+gpu = ["engine/gpu"]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = "1"
+wasm-smith = "0.228"
+canvas = { path = "../crates/canvas" }
+crypto = { path = "../crates/crypto", features = ["fuzzing"] }
+aws-lc-rs = { version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+css = { path = "../crates/css" }
+devtools = { path = "../crates/devtools" }
+dom = { path = "../crates/dom" }
+encoding = { path = "../crates/encoding" }
+# Without the GPU backend: the targets draw in software, and wgpu is
+# nothing to fuzz through; but `webgpu_ops` drives the GPU service, built
+# with the `gpu` feature (M41).
+engine = { path = "../crates/engine", default-features = false }
+glsl = { path = "../crates/glsl" }
+html = { path = "../crates/html" }
+images = { path = "../crates/images" }
+js = { path = "../crates/js", features = ["fuzzing"] }
+layout = { path = "../crates/layout" }
+net = { path = "../crates/net" }
+paint = { path = "../crates/paint" }
+profile = { path = "../crates/profile" }
+render = { path = "../crates/render", default-features = false }
+style = { path = "../crates/style" }
+svg = { path = "../crates/svg" }
+media = { path = "../crates/media" }
+audio = { path = "../crates/audio" }
+text = { path = "../crates/text" }
+
+# rav1d with the fix its release lacks, as the workspace (vendor/README.md).
+[patch.crates-io]
+rav1d = { path = "../vendor/rav1d" }
+
+# The fuzz build checks overflow everywhere; not in tiny-skia, whose
+# 16-bit lanes wrap on purpose (the workspace's dev profile says why).
+# Its debug assertions stay.
+[profile.release.package.tiny-skia]
+debug-assertions = true
+overflow-checks = false
+
+# Nor in zune-jpeg, whose DC coefficient wraps on a corrupt stream as a
+# release build's does (the workspace's dev profile says why).
+[profile.release.package.zune-jpeg]
+debug-assertions = true
+overflow-checks = false
+
+# Nor in opus-decoder, whose CELT collapse mask wraps on a stream the
+# reference encodes (the workspace's dev profile says why).
+[profile.release.package.opus-decoder]
+debug-assertions = true
+overflow-checks = false
+
+[[bin]]
+name = "clone"
+path = "fuzz_targets/clone.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xml_parse"
+path = "fuzz_targets/xml_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg"
+path = "fuzz_targets/svg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csp"
+path = "fuzz_targets/csp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "canvas"
+path = "fuzz_targets/canvas.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cookies"
+path = "fuzz_targets/cookies.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wasm"
+path = "fuzz_targets/wasm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "storage"
+path = "fuzz_targets/storage.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "http_cache"
+path = "fuzz_targets/http_cache.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "html_parse"
+path = "fuzz_targets/html_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "css_stylesheet"
+path = "fuzz_targets/css_stylesheet.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "selector_parse"
+path = "fuzz_targets/selector_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "style_document"
+path = "fuzz_targets/style_document.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pipeline"
+path = "fuzz_targets/pipeline.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mutation"
+path = "fuzz_targets/mutation.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "media_query"
+path = "fuzz_targets/media_query.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "values"
+path = "fuzz_targets/values.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "animations"
+path = "fuzz_targets/animations.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "encoding_decode"
+path = "fuzz_targets/encoding_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "url_parse"
+path = "fuzz_targets/url_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mime_sniff"
+path = "fuzz_targets/mime_sniff.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "http_response"
+path = "fuzz_targets/http_response.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "image_decode"
+path = "fuzz_targets/image_decode.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "script"
+path = "fuzz_targets/script.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dom_api"
+path = "fuzz_targets/dom_api.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "input"
+path = "fuzz_targets/input.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "referrer"
+path = "fuzz_targets/referrer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hsts"
+path = "fuzz_targets/hsts.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "frames"
+path = "fuzz_targets/frames.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ipc_decode"
+path = "fuzz_targets/ipc_decode.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "gpu_wire"
+path = "fuzz_targets/gpu_wire.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "glsl_parse"
+path = "fuzz_targets/glsl_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "webgpu_ops"
+path = "fuzz_targets/webgpu_ops.rs"
+test = false
+doc = false
+required-features = ["gpu"]
+
+[[bin]]
+name = "webgl_ops"
+path = "fuzz_targets/webgl_ops.rs"
+test = false
+doc = false
+required-features = ["gpu"]
+
+[[bin]]
+name = "content_disposition"
+path = "fuzz_targets/content_disposition.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "hpack"
+path = "fuzz_targets/hpack.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "h2_client"
+path = "fuzz_targets/h2_client.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "preload_scan"
+path = "fuzz_targets/preload_scan.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "cache_api"
+path = "fuzz_targets/cache_api.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "sw_registry"
+path = "fuzz_targets/sw_registry.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "devtools_json"
+path = "fuzz_targets/devtools_json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "idb_keys"
+path = "fuzz_targets/idb_keys.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "idb_ops"
+path = "fuzz_targets/idb_ops.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "media_demux"
+path = "fuzz_targets/media_demux.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "av1_decode"
+path = "fuzz_targets/av1_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "audio_graph"
+path = "fuzz_targets/audio_graph.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "websocket"
+path = "fuzz_targets/websocket.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "crypto_gcm"
+path = "fuzz_targets/crypto_gcm.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "crypto_rsa_roundtrip"
+path = "fuzz_targets/crypto_rsa_roundtrip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "crypto_import"
+path = "fuzz_targets/crypto_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bytes_in"
+path = "fuzz_targets/bytes_in.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "crypto_pq"
+path = "fuzz_targets/crypto_pq.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "crypto_supports"
+path = "fuzz_targets/crypto_supports.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "event_stream"
+path = "fuzz_targets/event_stream.rs"
+test = false
+doc = false
+bench = false

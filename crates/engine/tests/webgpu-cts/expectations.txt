@@ -1,0 +1,31 @@
+# The cases of QUERIES the engine fails, as query<TAB>case (the case's
+# name after the query's), or query<TAB>timeout; each with why.
+
+# The standard's per-stage storage limits (maxStorageBuffersInVertexStage
+# and the like) are not the engine's: wgpu has none.
+webgpu:api,operation,adapter,requestDevice:default:*	:
+# The largest dispatch (dispatchSize "maximum"), out of memory under a
+# realm's former 256 MiB, now allocates and never ends: five cases pass
+# and it is still running at 900 s (measured alone, 2026-11-21). A hang
+# to find, not a slowness; memcpy, the rest of compute,basic, is a query
+# of its own.
+# A known bug, deferred: it holds only its page's promise; other pages,
+# the GPU process and the UI run on (measured 2026-11-21).
+webgpu:api,operation,compute,basic:large_dispatch:*	timeout
+# An uncaptured error (an error no scope of its filter catches) can
+# come after the test's end under load, the GPU process's word reaching
+# the page late: a latency of ours, not the driver's, which Chrome's CTS
+# runs do not show (ws-todo, after G255). Counted 2026-11-24 with the
+# error_scope queries alone, 8 side by side, 50 runs under a parallel
+# cargo build: before the shared WebGL device (d23f610a4) 29 runs failed
+# such a case (out-of-memory/validation 39 times, validation/out-of-
+# memory 23, validation/internal 19, at least: 5 lines a run kept);
+# after it (098e1bdf9) none, its runs four times quicker. Caveats: the
+# build's load was not logged, and a gate's load is heavier, under
+# which validation/internal and out-of-memory/validation still failed
+# once each after the change. Out-of-memory/internal was never counted
+# failing; it is marked as its kin.
+webgpu:api,validation,error_scope:simple:*	:errorType="out-of-memory";errorFilter="internal"	flaky
+webgpu:api,validation,error_scope:simple:*	:errorType="out-of-memory";errorFilter="validation"	flaky
+webgpu:api,validation,error_scope:simple:*	:errorType="validation";errorFilter="internal"	flaky
+webgpu:api,validation,error_scope:simple:*	:errorType="validation";errorFilter="out-of-memory"	flaky

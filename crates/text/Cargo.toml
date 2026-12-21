@@ -1,0 +1,18 @@
+[package]
+name = "text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fontdb.workspace = true
+rustybuzz.workspace = true
+self_cell.workspace = true
+ab_glyph.workspace = true
+brotli-decompressor.workspace = true
+flate2.workspace = true
+icu_segmenter.workspace = true
+hypher.workspace = true
+ttf-parser.workspace = true
+unicode-bidi.workspace = true
+unicode-script.workspace = true

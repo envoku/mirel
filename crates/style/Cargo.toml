@@ -1,0 +1,35 @@
+[package]
+name = "style"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# The hooks' timing (G247, dom's `hook_timing`): off, compiled out.
+hook-timing = ["dom/hook-timing"]
+# The check of each `::before` and `::after` not kept, for having no box,
+# against the cascade computing it (2026-12-06): computed both ways, on
+# demand as `getComputedStyle` asks and as the cascade would have, and
+# compared. Debug and fuzzing builds have it always, and panic; a release
+# build with it says the first few differences on stderr. Off, compiled
+# out.
+crosscheck = []
+
+[dependencies]
+css.workspace = true
+dom.workspace = true
+
+# html: table-driven selector tests build fixtures from real markup
+# (tests/selector_table.rs) rather than hand-built dom::Node trees. This is
+# a downward edge (html sits below style in the layer stack) and dev-only.
+[dev-dependencies]
+html.workspace = true
+
+[[bench]]
+name = "match"
+harness = false
+
+# cfg(fuzzing): the fuzz targets' build, which checks what tests do (the
+# `crosscheck` feature's pseudo-element check).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }

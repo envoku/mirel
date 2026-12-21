@@ -1,0 +1,29 @@
+{
+ "id": "dogfood-proton",
+ "about": "Dogfood row: the signed-in Proton inbox lists its mail; load and measure only, no clicks, no shot kept (the lead, 2026-12-07).",
+ "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }; const imagesShown = () => [...document.images].filter(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().top < innerHeight && i.getBoundingClientRect().bottom > 0).length",
+ "steps": [
+  {
+   "open": "https://mail.proton.me/u/0/inbox",
+   "name": "open"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded"
+  },
+  {
+   "wait": "deepAll('[data-shortcut-target=\"item-container\"], [data-testid=\"message-item\"], .item-container').length > 0",
+   "timeout": 45000,
+   "name": "inbox-listed"
+  },
+  {
+   "sleep": 3000,
+   "name": "settle"
+  },
+  {
+   "requests": true,
+   "name": "requests"
+  }
+ ]
+}

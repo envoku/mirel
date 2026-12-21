@@ -1,0 +1,252 @@
+{
+ "id": "dogfood-tabs",
+ "about": "Five heavy tabs (no YouTube), each switched to again: frames after the switch, then a scroll and its input-to-paint, and images shown (the user's freeze and blank images; the lead, 2026-12-07).",
+ "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }; const imagesShown = () => [...document.images].filter(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().top < innerHeight && i.getBoundingClientRect().bottom > 0).length",
+ "steps": [
+  {
+   "open": "https://github.com/rust-lang/rust",
+   "name": "open-github"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded-github"
+  },
+  {
+   "sleep": 3000,
+   "name": "settle-github"
+  },
+  {
+   "requests": true,
+   "name": "requests-github"
+  },
+  {
+   "keep": true,
+   "name": "before-github",
+   "mask": "video, iframe"
+  },
+  {
+   "newTab": "https://www.bbc.com/",
+   "name": "open-bbc"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded-bbc"
+  },
+  {
+   "sleep": 3000,
+   "name": "settle-bbc"
+  },
+  {
+   "requests": true,
+   "name": "requests-bbc"
+  },
+  {
+   "keep": true,
+   "name": "before-bbc",
+   "mask": "video, iframe"
+  },
+  {
+   "newTab": "https://www.theverge.com/",
+   "name": "open-verge"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded-verge"
+  },
+  {
+   "sleep": 3000,
+   "name": "settle-verge"
+  },
+  {
+   "requests": true,
+   "name": "requests-verge"
+  },
+  {
+   "keep": true,
+   "name": "before-verge",
+   "mask": "video, iframe"
+  },
+  {
+   "newTab": "https://watch.plex.tv/",
+   "name": "open-plex"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded-plex"
+  },
+  {
+   "sleep": 3000,
+   "name": "settle-plex"
+  },
+  {
+   "requests": true,
+   "name": "requests-plex"
+  },
+  {
+   "keep": true,
+   "name": "before-plex",
+   "mask": "video, iframe"
+  },
+  {
+   "newTab": "https://www.reddit.com/",
+   "name": "open-reddit"
+  },
+  {
+   "wait": "document.readyState === 'complete'",
+   "timeout": 60000,
+   "name": "loaded-reddit"
+  },
+  {
+   "sleep": 3000,
+   "name": "settle-reddit"
+  },
+  {
+   "requests": true,
+   "name": "requests-reddit"
+  },
+  {
+   "keep": true,
+   "name": "before-reddit",
+   "mask": "video, iframe"
+  },
+  {
+   "switch": 0,
+   "name": "switch-github"
+  },
+  {
+   "frames": [
+    0,
+    50,
+    100,
+    250
+   ],
+   "name": "frames-github",
+   "against": "before-github",
+   "tolerance": 0.02
+  },
+  {
+   "scroll": 400,
+   "name": "scroll-github"
+  },
+  {
+   "painted": true,
+   "name": "input-paint-github"
+  },
+  {
+   "check": "imagesShown() > 0 || document.images.length === 0",
+   "name": "images-github"
+  },
+  {
+   "switch": 1,
+   "name": "switch-bbc"
+  },
+  {
+   "frames": [
+    0,
+    50,
+    100,
+    250
+   ],
+   "name": "frames-bbc",
+   "against": "before-bbc",
+   "tolerance": 0.02
+  },
+  {
+   "scroll": 400,
+   "name": "scroll-bbc"
+  },
+  {
+   "painted": true,
+   "name": "input-paint-bbc"
+  },
+  {
+   "check": "imagesShown() > 0 || document.images.length === 0",
+   "name": "images-bbc"
+  },
+  {
+   "switch": 2,
+   "name": "switch-verge"
+  },
+  {
+   "frames": [
+    0,
+    50,
+    100,
+    250
+   ],
+   "name": "frames-verge",
+   "against": "before-verge",
+   "tolerance": 0.02
+  },
+  {
+   "scroll": 400,
+   "name": "scroll-verge"
+  },
+  {
+   "painted": true,
+   "name": "input-paint-verge"
+  },
+  {
+   "check": "imagesShown() > 0 || document.images.length === 0",
+   "name": "images-verge"
+  },
+  {
+   "switch": 3,
+   "name": "switch-plex"
+  },
+  {
+   "frames": [
+    0,
+    50,
+    100,
+    250
+   ],
+   "name": "frames-plex",
+   "against": "before-plex",
+   "tolerance": 0.02
+  },
+  {
+   "scroll": 400,
+   "name": "scroll-plex"
+  },
+  {
+   "painted": true,
+   "name": "input-paint-plex"
+  },
+  {
+   "check": "imagesShown() > 0 || document.images.length === 0",
+   "name": "images-plex"
+  },
+  {
+   "switch": 4,
+   "name": "switch-reddit"
+  },
+  {
+   "frames": [
+    0,
+    50,
+    100,
+    250
+   ],
+   "name": "frames-reddit",
+   "against": "before-reddit",
+   "tolerance": 0.02
+  },
+  {
+   "scroll": 400,
+   "name": "scroll-reddit"
+  },
+  {
+   "painted": true,
+   "name": "input-paint-reddit"
+  },
+  {
+   "check": "imagesShown() > 0 || document.images.length === 0",
+   "name": "images-reddit"
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+<!doctype html>
+<html>
+<head>
+<title>Mirel Browser</title>
+<style>
+  /* The theme (M21): every colour, and the spacing, declared once on
+     :root, for a light scheme, again for a dark one, and for paper; each
+     rule below reads them with var(). */
+  :root {
+    --page: #eff1f5;
+    --heading: #4c4f69;
+    --text: #5c5f77;
+    --accent: #df8e1d;
+    --link: #1e66f5;
+    --surface: #ccd0da;
+    --border: #1e66f5;
+    --quiet: #8c8fa1;
+    --space: 8px;
+    --gap: calc(var(--space) * 2);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #1e1e2e;
+      --heading: #cdd6f4;
+      --text: #a6adc8;
+      --accent: #f9e2af;
+      --link: #89b4fa;
+      --surface: #313244;
+      --border: #89b4fa;
+      --quiet: #6c7086;
+    }
+  }
+  html { background-color: var(--page); }
+  h1, h2, h3 { color: var(--heading); }
+  p { color: var(--text); }
+  .highlight { color: var(--accent); font-size: calc(var(--gap) + 4px); }
+
+  /* The sections are numbered by counters: 1., 1.1 and so on. */
+  body { counter-reset: section; }
+  h2 { counter-increment: section; counter-reset: subsection; }
+  h3 { counter-increment: subsection; }
+  h2::before { content: counter(section) ". "; }
+  h3::before { content: counter(section) "." counter(subsection) " "; }
+
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--gap);
+    margin: var(--gap) 0;
+  }
+  .card {
+    display: block;
+    flex: 1 1 220px;
+    padding: calc(var(--space) * 1.5);
+    border-width: 2px;
+    border-style: solid;
+    border-color: var(--border);
+    background-color: var(--surface);
+  }
+  .card::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: calc(var(--space) / 2);
+    color: var(--link);
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+  .card::after { content: "§"; display: block; text-align: right; color: var(--quiet); }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-auto-flow: dense;
+    gap: var(--space);
+    margin: var(--gap) 0;
+  }
+  .tile { padding: var(--space); background-color: var(--surface); color: var(--heading); }
+  .tile.wide { grid-column: span 2; }
+  .tile.all { grid-column: 1 / -1; color: var(--text); }
+  .lead::first-letter {
+    float: left;
+    font-size: 52px;
+    padding-right: 6px;
+    color: var(--accent);
+  }
+  .lead::first-line { text-transform: uppercase; color: var(--heading); }
+  /* The French marks hold no-break spaces. */
+  q:lang(fr) { quotes: "« " " »" "‹ " " ›"; }
+  .clipped { height: 40px; overflow: hidden; }
+  .scrolls { height: 60px; overflow: auto; }
+  a { color: var(--link); }
+
+  /* Breakpoints (M20): the cards stack in a narrow window, and the
+     tiles widen in a wide one. */
+  @media (width < 600px) {
+    .cards { flex-direction: column; align-items: stretch; }
+  }
+  @media (width >= 1000px) {
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  }
+
+  /* On paper (M20): dark text on white, the cards and tiles bordered
+     rather than filled, shown whole and kept together, and the last
+     paragraphs on a page of their own. */
+  @media print {
+    :root {
+      --page: #ffffff;
+      --heading: #1e1e2e;
+      --text: #1e1e2e;
+      --accent: #1e1e2e;
+      --link: #1e1e2e;
+      --surface: transparent;
+      --border: #45475a;
+      --quiet: #45475a;
+    }
+    .card { break-inside: avoid; }
+    .card::before { color: var(--quiet); }
+    .tile { border: 1px solid var(--border); }
+    .clipped, .scrolls { height: auto; overflow: visible; }
+    .cards, .tiles { break-inside: avoid; }
+    .more { break-before: page; }
+    .gallery { display: none; }
+  }
+
+  /* The gallery of the engine's demonstrations (M37), for the screen. */
+  .gallery {
+    margin: var(--gap) 0;
+    padding: var(--space) calc(var(--space) * 1.5);
+    background-color: var(--surface);
+  }
+  .gallery p { margin: 0; color: var(--heading); }
+  .gallery ul { margin: var(--space) 0 0; }
+</style>
+</head>
+<body>
+<h1 id=top>Hello from Mirel Browser</h1>
+<p>A hobby browser engine in Rust. This is about:mirel, the browser's own page.</p>
+<nav class="gallery">
+<p>What the engine shows: its demonstrations, each a page of its own.</p>
+<ul>
+<li><a href="about:mirel/canvas-chart">A chart drawn on a canvas</a></li>
+<li><a href="about:mirel/svg-chart">The same chart in SVG</a></li>
+<li><a href="about:mirel/svg-icons">Icons in SVG, inline and as images</a></li>
+<li><a href="about:mirel/photo-grid">A grid of photos: JPEG, PNG, WebP and GIF</a></li>
+<li><a href="about:mirel/colour-fade">A colour fade, a CSS animation</a></li>
+<li><a href="about:mirel/spinner">A spinner, a CSS transform animated</a></li>
+<li><a href="about:mirel/particles">Particles, a script drawing each frame</a></li>
+<li><a href="about:mirel/mandelbrot">The Mandelbrot set, drawn by workers</a></li>
+<li><a href="about:mirel/scripts">Scripts changing the page</a></li>
+</ul>
+</nav>
+<h2>Layout</h2>
+<h3>Blocks</h3>
+<p class="highlight">This page is laid out by our own block formatting context — real width/margin resolution and margin collapsing, not a flat vertical list.</p>
+<h3>Pseudo-elements</h3>
+<p class="lead">Pseudo-elements (M16): this paragraph opens with a drop cap, its first letter floated left and set large by ::first‑letter, and its first line is in capitals by ::first‑line, however wide the window makes it. The cards below are labelled by ::before, from their data‑label attributes, and closed by ::after. Quotation marks come from the quotes property: <q>a quotation, with <q>one inside it</q></q>, and in French, chosen by :lang(fr), <q lang="fr">une citation</q>.</p>
+<h3>Values</h3>
+<p>Custom properties, math functions and counters (M21): this page's colours are declared once on :root, for a light scheme and a dark one, and every rule reads them with var(); its spacing is calc() of one of them; and its sections are numbered by counters, by counter‑reset, counter‑increment and ::before.</p>
+<h2>Media</h2>
+<p>Media queries (M20): in a window narrower than 600 pixels the cards below stack in a column, and in one 1000 pixels wide or more the tiles widen. Printed, the page is dark text on white, its cards and tiles bordered rather than filled, and its last paragraphs begin a page of their own.</p>
+<h2>Boxes</h2>
+<h3>Cards</h3>
+<div class="cards">
+<div class="card" data-label="Flexible boxes">
+<p>These cards are flex items (M17): they share a row, grow into the room it leaves, and wrap onto another when the window is too narrow for them, with a gap between them either way.</p>
+</div>
+<div class="card" data-label="The box model">
+<p>This card's background and border are painted from real fragment geometry (M6.8) — the box model actually exists now.</p>
+</div>
+<div class="card clipped" data-label="overflow: hidden">
+<p>This card is 40px tall with overflow: hidden, so this second sentence is clipped away at its padding edge rather than painted over whatever follows. The clip is a rectangle in the display list (M9.3).</p>
+</div>
+<div class="card scrolls" data-label="overflow: auto">
+<p>This card is 60px tall with overflow: auto, so it scrolls on its own: turn the wheel over it and its content moves inside the clip, with the overlay scrollbar at its right edge showing where it is (M10.5). At the end of its content the wheel goes on to the page, which is scroll chaining.</p>
+<p>A second paragraph, to give the card something more to scroll through.</p>
+</div>
+</div>
+<h3>Tiles</h3>
+<div class="tiles">
+<div class="tile all">These tiles are grid items (M18): as many columns as the window has room for, by repeat(auto‑fill, minmax(150px, 1fr)), each at least 150px wide and all sharing what is left. A wide tile spans two of them, and dense packing fills the holes the wide ones leave behind.</div>
+<div class="tile">M9 Scrolling</div>
+<div class="tile wide">M10 The box model, in full</div>
+<div class="tile wide">M11 Floats and positioning</div>
+<div class="tile">M12 Tables</div>
+<div class="tile">M13 Incremental layout</div>
+<div class="tile wide">M14 Networking, from URLs to TLS</div>
+<div class="tile">M15 Navigation</div>
+<div class="tile">M16 Selectors</div>
+<div class="tile">M17 Flexbox</div>
+<div class="tile">M18 Grid</div>
+<div class="tile">M19 Transforms</div>
+<div class="tile wide">M20 Media queries and printing</div>
+<div class="tile">M21 Values</div>
+</div>
+<h2>Scrolling</h2>
+<p>Scroll with the wheel, the arrow keys, Page Up and Page Down, Home and End, the space bar, or by dragging the scrollbar at the right (M9.2). <a href="#end">This link</a> goes to the end of the page without leaving it, a navigation to a fragment (M15); Back comes back here.</p>
+<h2 class="more">More</h2>
+<p>The paragraphs below only exist to make the page taller than the window.</p>
+<p>One. The quick brown fox jumps over the lazy dog, and the layout is cached across scrolls (M9.5): only paint and raster run again.</p>
+<p>Two. The quick brown fox jumps over the lazy dog.</p>
+<p>Three. The quick brown fox jumps over the lazy dog.</p>
+<p>Four. The quick brown fox jumps over the lazy dog.</p>
+<p>Five. The quick brown fox jumps over the lazy dog.</p>
+<p>Six. The quick brown fox jumps over the lazy dog.</p>
+<p>Seven. The quick brown fox jumps over the lazy dog.</p>
+<p>Eight. The quick brown fox jumps over the lazy dog.</p>
+<p>Nine. The quick brown fox jumps over the lazy dog.</p>
+<p id=end>Ten. The end of the page. <a href="#top">Back to the top</a>.</p>
+</body>
+</html>

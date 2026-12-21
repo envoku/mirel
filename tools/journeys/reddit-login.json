@@ -1,0 +1,26 @@
+{
+  "id": "reddit-login",
+  "about": "Reddit's login page renders its form (the user's bug: logo only).",
+  "windowed": false,
+  "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }",
+  "steps": [
+    {
+      "open": "https://www.reddit.com/login/",
+      "name": "open"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded"
+    },
+    {
+      "wait": "visible(deep('input[name=username], #login-username, input[autocomplete=username]')) && visible(deep('input[name=password], #login-password, input[type=password]'))",
+      "timeout": 20000,
+      "name": "form"
+    },
+    {
+      "shot": true,
+      "name": "login"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "google-images",
+  "about": "Google image results: clicking one opens its detail panel (the user's bug: nothing or very slow); Chrome's time is the bar.",
+  "windowed": false,
+  "prelude": "const deepAll = (sel, root = document) => { const out = [...root.querySelectorAll(sel)]; for (const el of root.querySelectorAll('*')) if (el.shadowRoot) out.push(...deepAll(sel, el.shadowRoot)); return out; }; const deep = (sel) => deepAll(sel)[0] || null; const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }",
+  "steps": [
+    {
+      "open": "https://www.google.com/search?q=lighthouse&udm=2",
+      "name": "open"
+    },
+    {
+      "wait": "document.readyState === 'complete'",
+      "timeout": 30000,
+      "name": "loaded"
+    },
+    {
+      "wait": "deepAll('#search img, #rso img').filter(i => i.getBoundingClientRect().width > 60).length >= 6",
+      "timeout": 20000,
+      "name": "results"
+    },
+    {
+      "shot": true,
+      "name": "results-shot"
+    },
+    {
+      "check": "(() => { const i = deepAll('#search img, #rso img').find(i => i.getBoundingClientRect().width > 60); if (i) i.setAttribute('data-journey', 'target'); return !!i; })()",
+      "name": "pick"
+    },
+    {
+      "click": "[data-journey=target]",
+      "name": "click"
+    },
+    {
+      "wait": "location.href.includes('imgrc') || deepAll('[role=dialog] img, #Sva75c img').some(i => i.getBoundingClientRect().width > 150)",
+      "timeout": 10000,
+      "name": "panel"
+    },
+    {
+      "shot": true,
+      "name": "panel-shot"
+    }
+  ]
+}

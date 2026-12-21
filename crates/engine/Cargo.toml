@@ -1,0 +1,209 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# The GPU backend (M19.3): `Engine::new_on(Backend::Gpu)` draws on it
+# where the machine has an adapter; and the GPU service (M41, D38),
+# which WebGL and WebGPU reach. Off, nothing of wgpu is built.
+default = ["gpu"]
+gpu = ["render/gpu", "dep:wgpu", "dep:pollster"]
+# The check of a script's flush from the frame's styles against a whole
+# cascade (G46), in a release build: a difference is counted for the
+# site sweep (`styleFastPathMismatches`) and the first said on stderr.
+# Debug and fuzzing builds have it always, and panic. Off, compiled out.
+style-crosscheck = ["style/crosscheck"]
+# The scripts' sampler by URL (js's `js-sampler`): off, compiled out.
+js-sampler = ["js/js-sampler"]
+# The scripts pages run dumped for a corpus (js's `dump-scripts`): sweep
+# builds only; off, compiled out.
+dump-scripts = ["js/dump-scripts"]
+# Record and replay of the network (net's `replay`): journeys only.
+replay = ["net/replay", "js/replay"]
+# The hooks' timing (G247, dom's `hook_timing`): off, compiled out;
+# the benchmarks print a table of them after each measurement.
+hook-timing = [
+    "dom/hook-timing",
+    "style/hook-timing",
+    "layout/hook-timing",
+    "paint/hook-timing",
+]
+
+[dependencies]
+js.workspace = true
+audio.workspace = true
+glsl.workspace = true
+media.workspace = true
+devtools.workspace = true
+# Web Crypto's operations and key stores (G255).
+crypto.workspace = true
+canvas.workspace = true
+css.workspace = true
+dom.workspace = true
+encoding.workspace = true
+html.workspace = true
+images.workspace = true
+layout.workspace = true
+net.workspace = true
+paint.workspace = true
+profile.workspace = true
+render.workspace = true
+style.workspace = true
+svg.workspace = true
+text.workspace = true
+# The GPU service (M41, D38).
+wgpu = { workspace = true, optional = true }
+pollster = { workspace = true, optional = true }
+
+[[example]]
+# The web-platform-tests pull (M17); its rule's tests run with the
+# crate's.
+name = "wpt"
+test = true
+
+[[example]]
+# The capture of the acceptance layouts (M17); its tests run with the
+# crate's.
+name = "layouts"
+test = true
+
+[[bench]]
+name = "scroll"
+harness = false
+
+[[bench]]
+name = "mutation"
+harness = false
+
+[[bench]]
+name = "load"
+harness = false
+
+[[bench]]
+name = "http"
+harness = false
+
+[[bench]]
+name = "service_workers"
+harness = false
+
+[[bench]]
+name = "pseudo"
+harness = false
+
+[[bench]]
+name = "features"
+harness = false
+
+[[bench]]
+name = "flex"
+harness = false
+
+[[bench]]
+name = "grid"
+harness = false
+
+[[bench]]
+name = "composite"
+harness = false
+
+[[bench]]
+name = "media"
+harness = false
+
+[[bench]]
+name = "values"
+harness = false
+
+[[bench]]
+name = "animation"
+harness = false
+
+[[bench]]
+name = "processes"
+harness = false
+
+[[bench]]
+name = "fetch"
+harness = false
+
+[[bench]]
+name = "storage"
+harness = false
+
+[[bench]]
+name = "wasm"
+harness = false
+
+[[bench]]
+name = "scripts"
+harness = false
+
+[[bench]]
+name = "images"
+harness = false
+
+[[bench]]
+name = "dom"
+harness = false
+
+[[bench]]
+name = "canvas"
+harness = false
+
+[[bench]]
+name = "workers"
+harness = false
+
+[[bench]]
+name = "svg"
+harness = false
+
+[[bench]]
+name = "frames"
+harness = false
+
+[[bench]]
+# The page-load benchmark (M35.1): twenty pages of the web's classes.
+name = "pages"
+harness = false
+
+[[bench]]
+# Speedometer's TodoMVC in plain DOM (M35.1).
+name = "interaction"
+harness = false
+
+[[bench]]
+# A page scrolled while three animations run (M35.1).
+name = "jank"
+harness = false
+
+[[bench]]
+# A video's pictures, a Web Audio quantum and a playing page's frames (M40).
+name = "playback"
+harness = false
+
+[[bench]]
+# WebGL's frames and draw calls and a WebGPU compute round trip (M41).
+name = "gpu"
+harness = false
+
+[dev-dependencies]
+# The store's oracle (crypto::oracle), for the tests that hold the page's
+# bindings to the store's answers.
+crypto = { workspace = true, features = ["fuzzing"] }
+# The steps up the flat tree counted, for the tests of a restyle's walks
+# (G253).
+dom = { workspace = true, features = ["flat-steps"] }
+# The scripted server the loader's tests fetch from.
+net = { workspace = true, features = ["test-server"] }
+png.workspace = true
+# The print tests' reader of PDFs inflates their streams.
+flate2.workspace = true
+
+# cfg(fuzzing): the fuzz targets' build, which checks what tests do
+# (getComputedStyle's styles from the frame against a whole cascade).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }

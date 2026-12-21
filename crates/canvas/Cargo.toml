@@ -1,0 +1,13 @@
+[package]
+name = "canvas"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+css.workspace = true
+images.workspace = true
+png.workspace = true
+style.workspace = true
+text.workspace = true
+tiny-skia.workspace = true

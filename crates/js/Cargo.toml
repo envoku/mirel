@@ -1,0 +1,81 @@
+[package]
+name = "js"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["quickjs"]
+# The script engines a build has (MirelJS's design note, J0): QuickJS-ng,
+# the default; `mireljs` adds the MirelJS backend (J5), pinned to a
+# commit of its repository, off by default and in no shipped build until
+# J7. A process runs one, `MIREL_JS_ENGINE` choosing (`backend.rs`).
+quickjs = []
+mireljs = ["dep:mireljs"]
+# The sampler of the scripts a realm runs, by URL (`quickjs/sampler.rs`),
+# which `MIREL_JS_SAMPLE` turns on: a tool, never shipped. Off, compiled
+# out, and the variable is never read.
+js-sampler = []
+# Sweep builds' dump of the scripts pages run (`quickjs/dump.rs`), into
+# the directory `MIREL_DUMP_SCRIPTS` names: a corpus for parsers, never
+# shipped. Off, compiled out, and the variable is never read.
+dump-scripts = []
+# The fuzz targets' hook into the copy of a buffer's bytes for a native
+# (`quickjs/bytes_in.rs`, G255 step 7a): never shipped.
+fuzzing = []
+# A replayed run's clock and seed (`replay.rs`): `Date` from the time the
+# archive was recorded at, `Math.random` from a seed, on both engines.
+# Never in a release or dogfood build; the release check looks for
+# `replay::MARK` in the binary.
+replay = []
+
+[dependencies]
+rquickjs.workspace = true
+# MirelJS (J5), at the commit its backend was written against: moved by
+# hand, with the backend.
+mireljs = { workspace = true, optional = true }
+wasmi.workspace = true
+wasmi_core.workspace = true
+wasmparser.workspace = true
+# Intl (D63); of ICU4X's unstable parts, the compact formatter.
+icu_decimal = { workspace = true, features = ["unstable"] }
+icu_datetime.workspace = true
+icu_collator.workspace = true
+icu_plurals.workspace = true
+icu_calendar.workspace = true
+icu_locale.workspace = true
+icu_time.workspace = true
+fixed_decimal.workspace = true
+icu_experimental.workspace = true
+icu_provider.workspace = true
+# Intl.Segmenter and Intl.DurationFormat's lists.
+icu_segmenter.workspace = true
+icu_list.workspace = true
+writeable.workspace = true
+
+# The calling thread's stack's bounds (G253, `stack.rs`).
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+# The bindings compiled for MirelJS at build time (J5.7b, `build.rs`):
+# the same MirelJS as the runtime's, which the `mireljs` feature brings
+# in both as a dependency and as this.
+[build-dependencies]
+mireljs = { workspace = true, optional = true }
+
+# A realm made on each engine, paired (J5.7's bar): run by hand.
+[[bench]]
+name = "realm"
+harness = false
+required-features = ["mireljs"]
+
+[dev-dependencies]
+# The text format, for the tests' modules (M29).
+wat = "1"
+
+# `cargo fuzz` builds with `--cfg fuzzing`, which `stack.rs` reads.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }

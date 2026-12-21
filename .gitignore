@@ -1,0 +1,21 @@
+/target
+*.pdb
+.vscode/
+.idea/
+Thumbs.db
+
+# Fuzzing: build output, crashes and the corpus libfuzzer grows
+fuzz/target
+fuzz/artifacts
+fuzz/corpus
+
+# Sabotage passes: what a break left, removed when it ends
+fuzz/sabotage-artifacts
+*.bak
+
+# The acceptance module of M29 built in place
+crates/engine/tests/wasm/numbers/target
+
+# T4.3: the list of a tree's bench executables (mirel-handover/tooling/t43.sh)
+/head-benches.txt
+/base-benches.txt

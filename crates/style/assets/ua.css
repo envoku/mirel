@@ -1,0 +1,570 @@
+/* The default (user-agent) stylesheet — roadmap M5.6.
+ *
+ * Loaded at UA origin by `style::cascade`, below every author stylesheet
+ * (see css-cascade-5 §6: UA normal < author normal < author !important
+ * < UA !important). Covers the tags M5.6 names: html/body, headings,
+ * paragraphs, lists, bold/italic, links, blockquotes; the block-level
+ * elements of the HTML standard; the form controls (M10.6). The
+ * headings' sizes and the margins of headings, paragraphs, lists,
+ * quotations, preformatted text and definition lists are the HTML
+ * standard's (§15.3.3, §15.3.6, §15.3.7), in `em` of the element's own
+ * font size; they were pixel approximations until M20's print of
+ * about:mirel showed a paragraph of another size spaced otherwise than
+ * the reference browser's. The rest are approximations still.
+ *
+ * font-weight/font-style aren't in the v1 ComputedStyle field set yet
+ * (they land with M8/M21), so the b/strong/i/em rules below parse but
+ * have no visible effect yet — kept here now so the sheet is complete
+ * per M5.6's list, and so nothing has to be remembered to add them
+ * later.
+ */
+
+/* The rules below are HTML's, under the default namespace (M32): an SVG
+ * `a`, `title` or `style` is none of HTML's. SVG's own close the sheet,
+ * under its prefix.
+ */
+@namespace url(http://www.w3.org/1999/xhtml);
+@namespace svg url(http://www.w3.org/2000/svg);
+@namespace m url(http://www.w3.org/1998/Math/MathML);
+
+/* Non-rendering elements: real browsers hide these via the UA
+ * stylesheet, not a hardcoded tag-name check scattered through the
+ * renderer — this is what keeps `<style>`/`<script>` text (and anything
+ * under a `<head>`) from showing up as literal page content. `display:
+ * none` on `head` already hides everything under it (M6's box-tree
+ * skips a `display: none` element's whole subtree, per spec), but
+ * `style`/`script`/`title` get their own rules too in case they ever
+ * appear outside `<head>` (this engine's HTML parser is a pragmatic
+ * subset — M2's docs — that doesn't enforce strict placement).
+ */
+head, style, script, title, meta, link {
+  display: none;
+}
+
+html, body {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+/* HTML §15.3.3: the body's margin, and nothing of its font or colour,
+ * which it inherits from the root (M21: `html { font-size }` reaches
+ * the page, as `rem` and a theme's colours on `:root` do). */
+body {
+  margin: 8px;
+}
+
+h1 { display: block; font-size: 2em; margin: 0.67em 0; font-weight: bold; }
+h2 { display: block; font-size: 1.5em; margin: 0.83em 0; font-weight: bold; }
+h3 { display: block; font-size: 1.17em; margin: 1em 0; font-weight: bold; }
+h4 { display: block; margin: 1.33em 0; font-weight: bold; }
+h5 { display: block; font-size: 0.83em; margin: 1.67em 0; font-weight: bold; }
+h6 { display: block; font-size: 0.67em; margin: 2.33em 0; font-weight: bold; }
+
+p { display: block; margin: 1em 0; }
+
+ul, ol, menu, dir {
+  display: block;
+  margin: 1em 0;
+  padding: 0 0 0 40px;
+}
+
+/* Lists (HTML §15.3.8, M21.6): `li` is a list item, numbered by the
+ * `list-item` counter the lists reset, with a disc, circle or square
+ * by how deep its list is, or a number in an `ol`; nested lists have no
+ * margins above and below. `start`, `reversed`, `value` and `type` are
+ * presentational hints, which the cascade applies. The `::marker` rule
+ * is Lists 3 §3.1.1's, as far as the engine has its properties. */
+li { display: list-item; text-align: match-parent; }
+ol, ul, menu { counter-reset: list-item; }
+ol { list-style-type: decimal; }
+dir, menu, ul { list-style-type: disc; }
+:is(dir, menu, ol, ul) :is(dir, menu, ul) { list-style-type: circle; }
+:is(dir, menu, ol, ul) :is(dir, menu, ol, ul) :is(dir, menu, ul) { list-style-type: square; }
+:is(dir, dl, menu, ol, ul) :is(dir, dl, menu, ol, ul) { margin-top: 0; margin-bottom: 0; }
+::marker {
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  text-transform: none;
+}
+
+blockquote, figure { display: block; margin: 1em 40px; }
+
+/* `font-family` here parses and is stored (M5.1), but `text::FontStore`
+ * doesn't act on it yet (M5's own note: real font *selection* per
+ * `font-family` is M8.1 territory) — kept now so nothing has to be
+ * remembered to add it later, same as b/strong/i/em below. `white-space:
+ * pre` (M8.4) is real today: a <pre> block's line breaks are preserved. */
+pre { display: block; margin: 1em 0; font-family: monospace; white-space: pre; }
+
+b, strong { font-weight: bolder; }
+i, em { font-style: italic; }
+/* Marked text in the system colours for it (HTML 15.3.4). */
+mark { background-color: Mark; color: MarkText; }
+
+/* Bidirectional text (HTML section 15.3.5, gap batch H, D74): `dir`
+ * sets `direction` by the element's directionality, `auto` from its
+ * text. */
+[dir]:dir(ltr), bdi:dir(ltr), input[type=tel i]:dir(ltr) { direction: ltr; }
+[dir]:dir(rtl), bdi:dir(rtl) { direction: rtl; }
+/* The block-level elements, `bdi` and what has a `dir` are isolates,
+ * `bdo` an override, and an `auto` field of free text a paragraph of
+ * its own direction (`unicode-bidi`), as the standard's sheet has them. */
+address, blockquote, center, div, figure, figcaption, footer, form, header, hr,
+legend, listing, main, p, plaintext, pre, summary, xmp, article, aside, h1, h2,
+h3, h4, h5, h6, hgroup, nav, section, search, table, caption, colgroup, col,
+thead, tbody, tfoot, tr, td, th, dir, dd, dl, dt, menu, ol, ul, li, bdi, output,
+[dir=ltr i], [dir=rtl i], [dir=auto i] {
+  unicode-bidi: isolate;
+}
+bdo, bdo[dir] { unicode-bidi: isolate-override; }
+input[dir=auto i]:is([type=search i], [type=tel i], [type=url i], [type=email i]),
+textarea[dir=auto i], pre[dir=auto i] {
+  unicode-bidi: plaintext;
+}
+
+/* Quotation marks (HTML §15.3.4, M16), by `quotes`, whose `auto`
+ * gives the same marks in every language until M42. */
+q::before { content: open-quote; }
+q::after { content: close-quote; }
+
+/* Links (HTML §15.3.4, M16): only an `a` or `area` with an `href` is
+ * one. Every link is unvisited, there being no history; one held down
+ * is active, and the pointer over one is a hand (M26.4), as in the
+ * reference browser. */
+:link { color: light-dark(#0000EE, #9E9EFF); }
+:visited { color: light-dark(#551A8B, #D0ADF0); }
+:link:active, :visited:active { color: #FF0000; }
+:any-link { cursor: pointer; }
+
+/* The focus ring (M26.4): the reference browser's, around what has the
+ * focus when it is to be shown. */
+:focus-visible { outline: auto 1px -webkit-focus-ring-color; }
+
+/* Text decoration (HTML §15.3.4, M21.7). */
+:link, :visited { text-decoration: underline; }
+ins, u { text-decoration: underline; }
+del, s, strike { text-decoration: line-through; }
+abbr[title], acronym[title] { text-decoration: dotted underline; }
+
+/* The rest of the HTML standard's block-level elements (HTML §15.3.3,
+ * "Flow content"), which were missing: without this rule a <div> is an
+ * inline box, so its width, height, margins and backgrounds do not
+ * apply and every <div><p> pair takes the block-in-inline path. */
+address, article, aside, center, dd, details, dialog, dir, div, dl, dt,
+fieldset, figcaption, figure, footer, form, header, hgroup, hr, legend,
+listing, main, menu, nav, plaintext, search, section, summary, xmp {
+  display: block;
+}
+
+/* The details element (HTML section 15.5.1), as the reference browser's
+ * sheet has it: its summary a list item with a disclosure triangle, the
+ * rest of its content in its `::details-content` (CSS Pseudo-Elements 4
+ * section 5.1). The summary's display and the triangle's place are the
+ * cascade's hints for its first `summary` child, which a structural
+ * selector here would make every insertion restyle more for. The
+ * content of a closed one skips its contents by `content-visibility:
+ * hidden` (CSS Containment 2 section 4), as the reference browser's
+ * does: laid out, but neither drawn, hit, nor focusable. */
+details > summary { list-style-type: disclosure-closed; }
+details[open] > summary { list-style-type: disclosure-open; }
+details::details-content { display: block; }
+details:not([open])::details-content { content-visibility: hidden; }
+
+/* An image whose `sizes` is `auto` (HTML section 15.4.1): sized as if
+ * empty, 300 by 150, until it is laid out, as the reference browser's
+ * sheet has it. */
+img:is([sizes="auto" i], [sizes^="auto," i]) {
+  contain: size !important;
+  contain-intrinsic-size: 300px 150px;
+}
+
+/* Fieldsets and their legends (HTML section 15.3.13), as the reference
+ * browser's sheet has them; layout places a fieldset's rendered legend
+ * over its top border. */
+fieldset {
+  margin-inline: 2px;
+  padding-block: 0.35em 0.625em;
+  padding-inline: 0.75em;
+  border: 2px groove ThreeDFace;
+  min-inline-size: min-content;
+}
+legend { padding-inline: 2px; }
+
+/* A marquee (HTML section 15.5.12) is an inline block of one line,
+ * clipped, as the reference browser's sheet has it. */
+marquee {
+  display: inline-block;
+  overflow: hidden;
+  text-align: initial;
+  white-space: nowrap;
+}
+
+/* `hidden` (HTML section 15.3.1), and `<center>` (D60). A table's
+ * border colour is its `currentcolor`, as the reference browser's
+ * sheet now has it, the presentational hints' borders taking it. */
+[hidden]:not([hidden=until-found i]) { display: none; }
+
+/* Dialogs and popovers (HTML sections 15.3.4 and 15.3.17, gap batch
+ * H), as the reference browser's sheet has them: a dialog shown is
+ * centred across its containing block, a modal one in the viewport; a
+ * popover shown is centred in the viewport; `::backdrop` covers the
+ * viewport beneath an element in the top layer, which the cascade puts
+ * there. `[inert]` is `interactivity: inert` whatever a page says,
+ * which the cascade sees to. */
+dialog {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  border: solid;
+  padding: 1em;
+  background-color: Canvas;
+  color: CanvasText;
+}
+dialog:not([open]) { display: none; }
+dialog:modal {
+  position: fixed;
+  overflow: auto;
+  top: 0;
+  bottom: 0;
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+  visibility: visible;
+}
+dialog::backdrop { background-color: rgba(0, 0, 0, 0.1); }
+[popover]:not(:popover-open):not(dialog[open]) { display: none; }
+dialog:popover-open { display: block; }
+[popover] {
+  position: fixed;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  border: solid;
+  padding: 0.25em;
+  overflow: auto;
+  color: CanvasText;
+  background-color: Canvas;
+}
+:popover-open::backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none !important;
+  background-color: transparent;
+}
+::backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+}
+center { text-align: -webkit-center; }
+
+/* A slot makes no box (HTML section 15.3.1, gap batch H): its
+ * assigned nodes, or its fallback content, are laid out in its place. */
+slot { display: contents; }
+
+dl { margin: 1em 0; }
+dd { margin-left: 40px; }
+/* The rule (HTML section 15.3.10), as the reference browser's sheet has
+ * it: a grey inset line, centred where it is narrower than its block. */
+hr {
+  color: gray;
+  border-style: inset;
+  border-width: 1px;
+  margin: 0.5em auto;
+  overflow: hidden;
+}
+
+/* Tables (HTML §15.3.8, M12): CSS2 §17.2's display values for the
+ * table elements, and the standard's own defaults. The `vertical-align`
+ * pair is why an HTML cell is centred vertically by default while a
+ * CSS table cell sits on the baseline: a row group is `middle`, and
+ * `tr`, `td` and `th` inherit it. The `center` on `th` stands in for
+ * the standard's internal value that yields to an inherited
+ * alignment; `font-weight` is parsed and not acted on until M21. The
+ * `[hidden]` rules, `visibility: collapse` and the presentational
+ * attributes are not here (docs/design/tables.md, section 2). */
+table { display: table; }
+caption { display: table-caption; }
+colgroup { display: table-column-group; }
+col { display: table-column; }
+thead { display: table-header-group; }
+tbody { display: table-row-group; }
+tfoot { display: table-footer-group; }
+tr { display: table-row; }
+td, th { display: table-cell; }
+
+table {
+  box-sizing: border-box;
+  border-spacing: 2px;
+  border-collapse: separate;
+  text-indent: initial;
+}
+td, th { padding: 1px; }
+th { font-weight: bold; text-align: center; }
+
+caption { text-align: center; }
+thead, tbody, tfoot, table > tr { vertical-align: middle; }
+tr, td, th { vertical-align: inherit; }
+
+thead, tbody, tfoot, tr { border-color: inherit; }
+
+/* Form controls (M26.7): the reference browser's computed values, as
+ * its probe read them. What a control shows is the box tree's (a field's
+ * value or placeholder, a button input's label, a drop-down's chosen
+ * option and its arrow) and paint's (a checkbox's and a radio button's
+ * marks); a list box shows its options as rows. A text field's, a
+ * textarea's and a select's own sizes, by their `size`, `cols` and
+ * `rows` and their font, are the box tree's (M26.11): their `width` and
+ * `height` are `auto`, as in the reference browser, so that a flex or
+ * grid item stretches. Controls are drawn as their computed style says, not in
+ * the reference browser's native look; so a button's border is the
+ * fields' grey, where the reference browser computes black and draws
+ * its own. Their colours follow the element's scheme (gap batch E,
+ * D49): system colours, and `light-dark()` where the light colour is
+ * this sheet's own. */
+input, button, select, textarea {
+  display: inline-block;
+  font-size: 13.3333px;
+  font-family: sans-serif;
+  color: FieldText;
+  letter-spacing: normal;
+  word-spacing: normal;
+  line-height: normal;
+  text-transform: none;
+  text-indent: 0;
+  text-shadow: none;
+  text-align: start;
+  margin: 0;
+}
+input {
+  padding: 1px 2px;
+  border: 2px inset light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: Field;
+  overflow: clip;
+  cursor: text;
+}
+textarea {
+  padding: 2px;
+  border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: Field;
+  font-family: monospace;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: auto;
+  cursor: text;
+}
+select {
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid light-dark(rgb(118, 118, 118), rgb(133, 133, 133));
+  background-color: Field;
+  white-space: pre;
+  overflow: clip;
+  cursor: default;
+}
+select[multiple], select[size] { white-space: nowrap; overflow: auto; vertical-align: text-bottom; }
+button, input[type=submit i], input[type=button i], input[type=reset i] {
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  padding: 1px 6px;
+  border: 2px outset light-dark(rgb(118, 118, 118), ButtonBorder);
+  background-color: ButtonFace;
+  color: ButtonText;
+  text-align: center;
+  cursor: default;
+}
+input[type=submit i], input[type=button i], input[type=reset i] { white-space: pre; }
+/* A checkbox's and a radio button's 13px are their marks' natural size,
+ * as in the reference browser, whose `getComputedStyle` reads them as
+ * the used sizes (G46): `auto` here, so that a flex or grid item
+ * stretches (M26.11). */
+input[type=checkbox i], input[type=radio i] {
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  margin: 3px 3px 3px 4px;
+  overflow: visible;
+  cursor: default;
+}
+input[type=radio i] { margin: 3px 3px 0 5px; }
+/* A colour input is a button 50 by 27, as the reference browser's sheet
+ * has it, showing its colour as a swatch. */
+input[type=color i] {
+  box-sizing: border-box;
+  width: 50px;
+  height: 27px;
+  padding: 1px 2px;
+  border: 1px solid ButtonBorder;
+  background-color: ButtonFace;
+  color: ButtonText;
+  cursor: default;
+}
+input[type=image i] {
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+}
+input:disabled, textarea:disabled, select:disabled {
+  color: light-dark(rgb(84, 84, 84), rgb(170, 170, 170));
+  border-color: rgba(118, 118, 118, 0.3);
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3));
+  cursor: default;
+}
+button:disabled, input[type=submit i]:disabled, input[type=button i]:disabled,
+input[type=reset i]:disabled {
+  color: light-dark(rgba(16, 16, 16, 0.3), rgba(255, 255, 255, 0.3));
+  border-color: light-dark(rgba(118, 118, 118, 0.3), rgba(195, 195, 195, 0.3));
+  background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3));
+}
+input[type=checkbox i]:disabled, input[type=radio i]:disabled {
+  border: none;
+  background-color: transparent;
+}
+input[type=hidden i] { display: none !important; }
+/* The controls' native look (CSS UI 4 section 7.1), as the reference
+ * browser's sheet gives it. */
+input, button, select, textarea, meter, progress { appearance: auto; }
+input[type=hidden i], input[type=file i], input[type=image i] { appearance: none; }
+input[type=search i] { box-sizing: border-box; }
+input[type=range i] { overflow: visible; }
+/* Options and their groups are blocks, in a list box and standing
+ * alone as in the reference browser (M26.11); a drop-down lays out none
+ * of its children, and a datalist shows none. */
+datalist { display: none; }
+optgroup { display: block; font-weight: bolder; }
+option {
+  display: block;
+  font-weight: normal;
+  padding: 0 2px 1px;
+  min-height: 1.2em;
+  white-space: nowrap;
+}
+select[multiple] option:checked, select[size] option:checked {
+  background-color: rgb(206, 206, 206);
+  color: rgb(16, 16, 16);
+}
+
+/* Ruby (HTML section 15.3.4, CSS Ruby 1; gap batch H, D77): the
+ * annotations half the size of their bases, a line of their own height,
+ * and the parentheses for browsers without ruby not shown. */
+ruby { display: ruby; }
+rb { display: ruby-base; white-space: nowrap; }
+rt { display: ruby-text; font-size: 50%; line-height: normal; white-space: nowrap; }
+rtc { display: ruby-text-container; font-size: 50%; }
+rtc > rt { font-size: 100%; }
+rp { display: none; }
+
+/* Frames (M33.2, HTML section 15.4.4): a border, and the frame's
+ * document clipped to the box, as the reference browser computes them.
+ * A `frameborder` of 0 takes the border off, a presentational hint. */
+/* Media elements (M40): an audio element shows its controls alone, and
+   a video's picture is fitted whole in its box, as the reference's. */
+audio:not([controls]) { display: none; }
+video { object-fit: contain; }
+
+iframe { border: 2px inset; overflow: clip; }
+
+/* SVG's own (M32, `docs/design/svg.md`), as the reference browser's
+ * svg.css has them: a viewport clips unless it is the root, a text
+ * is a block that does not wrap, and an SVG element transforms
+ * about its user space's origin.
+ */
+svg|svg:not(:root), svg|symbol, svg|image, svg|marker, svg|pattern,
+svg|foreignObject {
+  overflow: hidden;
+}
+
+svg|svg:root {
+  width: 100%;
+  height: 100%;
+}
+
+svg|text, svg|foreignObject {
+  display: block;
+}
+
+svg|a:any-link {
+  cursor: pointer;
+}
+
+svg|text {
+  white-space: nowrap;
+}
+
+svg|tspan, svg|textPath {
+  white-space: inherit;
+}
+
+svg|*:not(svg|svg), svg|*:not(svg|foreignObject) > svg|svg {
+  transform-origin: 0 0;
+}
+
+svg|*[xml\:space="preserve"], svg|*[xml\:space="preserve"] svg|* {
+  white-space: pre;
+}
+
+/* MathML Core's (section 4, gap batch H, D77), as the reference
+ * browser's mathml.css has them: a formula is inline math, or block
+ * math centred on its own line by its `display` attribute; its elements
+ * are laid out by MathML's rules but its tables, which are CSS tables;
+ * and the elements that show nothing show nothing. Scripts, and a
+ * fraction's parts, are set a size smaller and compact as `math-depth`
+ * makes them by the cascade (`cascade::script_level`), not by rules here:
+ * a rule of a child's place among its siblings would have every insertion
+ * restyle them in every document. */
+m|* {
+  display: block math;
+}
+m|math {
+  direction: ltr;
+  text-indent: 0;
+  letter-spacing: normal;
+  line-height: normal;
+  word-spacing: normal;
+  font-family: math;
+  font-style: normal;
+  font-weight: normal;
+  display: math;
+  math-style: compact;
+}
+m|math[display="block" i] {
+  display: block math;
+  math-style: normal;
+  text-align: center;
+}
+m|mfrac {
+  padding-left: 1px;
+  padding-right: 1px;
+}
+m|mtable {
+  display: inline-table;
+}
+m|mtr {
+  display: table-row;
+}
+m|mtd {
+  display: table-cell;
+  text-align: center;
+  padding: 0.5ex 0.4em;
+}
+m|mi {
+  text-transform: math-auto;
+}
+m|mi[mathvariant="normal" i] {
+  text-transform: none;
+}
+m|annotation, m|annotation-xml, m|none, m|mprescripts, m|mphantom {
+  display: none;
+}

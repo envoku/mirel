@@ -1,0 +1,113 @@
+# MirelJS's fuzz targets (docs/design.md section 1.5). Not a member of
+# the engine's workspace: libFuzzer needs the nightly toolchain, and the
+# engine's build must not.
+#   cargo +nightly fuzz run mireljs_parse fuzz/corpus/mireljs_parse \
+#     fuzz/seeds/mireljs_parse -- -dict=fuzz/mireljs_parse.dict
+# CI runs each target for a minute on every push.
+
+[package]
+name = "mireljs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "MPL-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+mireljs = { path = ".." }
+# The independent model mireljs_bigint checks the arithmetic against: a
+# test-only oracle, never part of the engine.
+num-bigint = "0.4"
+num-traits = "0.2"
+# The independent model mireljs_regexp checks matches against, where it
+# means what JavaScript means: a test-only oracle as well.
+regex = "1"
+
+[features]
+# Every target with a collection at each allocation (`cargo fuzz run -a
+# --features gc-stress`): the lead's hour that checks no unit is dropped
+# while referred to ("stale unit id" never fires).
+gc-stress = ["mireljs/gc-stress"]
+
+[[bin]]
+name = "mireljs_parse"
+path = "fuzz_targets/mireljs_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_bytecode"
+path = "fuzz_targets/mireljs_bytecode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_run"
+path = "fuzz_targets/mireljs_run.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_gc"
+path = "fuzz_targets/mireljs_gc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_modules"
+path = "fuzz_targets/mireljs_modules.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_shapes"
+path = "fuzz_targets/mireljs_shapes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_ic"
+path = "fuzz_targets/mireljs_ic.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_buffers"
+path = "fuzz_targets/mireljs_buffers.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "mireljs_bigint"
+path = "fuzz_targets/mireljs_bigint.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_date"
+path = "fuzz_targets/mireljs_date.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mireljs_regexp"
+path = "fuzz_targets/mireljs_regexp.rs"
+test = false
+doc = false
+bench = false

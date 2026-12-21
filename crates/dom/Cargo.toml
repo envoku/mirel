@@ -1,0 +1,14 @@
+[package]
+name = "dom"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Leaf crate: no dependencies. See docs/architecture.md.
+[dependencies]
+
+[features]
+# The hooks' timing (G247, `src/hook_timing.rs`): off, compiled out.
+hook-timing = []
+# A count of the steps up the flat tree, for the tests (G253): off.
+flat-steps = []
