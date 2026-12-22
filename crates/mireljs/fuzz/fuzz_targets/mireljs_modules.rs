@@ -15,9 +15,9 @@ mod deadline;
 mod module_model;
 
 use libfuzzer_sys::fuzz_target;
-use module_model::Module;
 use mireljs::PromiseState;
 use mireljs::agent::{Agent, AgentOptions, Outcome};
+use module_model::Module;
 
 /// The engine's run of a graph, modules named `./m<i>.js` (the embedder
 /// here maps each request to its module: the engine fetches nothing).

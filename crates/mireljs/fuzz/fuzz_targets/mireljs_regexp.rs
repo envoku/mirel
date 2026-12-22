@@ -19,8 +19,8 @@ mod deadline;
 mod regexp_pattern;
 
 use libfuzzer_sys::fuzz_target;
-use regexp_pattern::{Bytes, Pattern, node, subject};
 use mireljs::agent::{Agent, AgentOptions, Outcome};
+use regexp_pattern::{Bytes, Pattern, node, subject};
 use std::fmt::Write;
 
 /// The cases one input may make.

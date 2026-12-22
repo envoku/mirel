@@ -16,9 +16,9 @@ mod deadline;
 use std::fmt::Write;
 
 use libfuzzer_sys::fuzz_target;
+use mireljs::agent::{Agent, AgentOptions, Outcome};
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
-use mireljs::agent::{Agent, AgentOptions, Outcome};
 
 /// The cases one input may make.
 const MAX_CASES: usize = 40;
