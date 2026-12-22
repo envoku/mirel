@@ -1174,6 +1174,7 @@ impl Wasm {
 
     /// The runs of bytes scripts' writes brought into memories.
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn synced_in(&self) -> u64 {
         self.synced_in
     }
