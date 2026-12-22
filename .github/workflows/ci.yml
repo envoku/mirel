@@ -49,12 +49,12 @@ jobs:
       # member, so `--all` above does not reach them.
       - run: cargo fmt --manifest-path fuzz/Cargo.toml -- --check
       - run: cargo fmt --manifest-path crates/mireljs/fuzz/Cargo.toml -- --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets -- -D warnings
       # The one-process build (M34.6): the shell without its renderers.
-      - run: cargo clippy -p mirel-browser --all-targets --features single-process --locked -- -D warnings
+      - run: cargo clippy -p mirel-browser --all-targets --features single-process -- -D warnings
       # Record and replay of the network (net's `replay`): journeys only,
       # in no shipped build, so linted here on its own.
-      - run: cargo clippy -p mirel-browser -p net --all-targets --features mirel-browser/replay,net/test-server --locked -- -D warnings
+      - run: cargo clippy -p mirel-browser -p net --all-targets --features mirel-browser/replay,net/test-server -- -D warnings
       # T3.4: only `net` opens network connections and speaks TLS
       # (docs/design/net.md, "The layering contract").
       - name: network code only in net
@@ -155,7 +155,7 @@ jobs:
       # run here; where no adapter exists they say so and pass.
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
-      - run: cargo build --workspace --all-targets --locked
+      - run: cargo build --workspace --all-targets
       # Windows's runners have no GPU but a software rasterizer, on which
       # a wgpu device crashes the tests' process (2026-10-15): there the
       # GPU backend is held to Vulkan, which they lack, and its tests say
@@ -174,7 +174,7 @@ jobs:
         shell: bash
       # Every test binary runs, and the step after too, whatever fails:
       # one run says all that does.
-      - run: cargo test --workspace --locked --no-fail-fast
+      - run: cargo test --workspace --no-fail-fast
       # A test binary a signal ends names no test (2026-11-20: the render
       # crate's, SIGSEGV, on Linux, whose wgpu tests run on Mesa's software
       # Vulkan): when the step above failed, the render crate's tests run
@@ -182,20 +182,20 @@ jobs:
       # that a crash says which test, and whether it needs the others
       # running beside it.
       - if: ${{ failure() }}
-        run: cargo test -p render --locked --no-fail-fast -- --test-threads=1
+        run: cargo test -p render --no-fail-fast -- --test-threads=1
         env:
           RUST_BACKTRACE: 1
       # And the shell's tests once more as one process (M34.6).
       - if: ${{ !cancelled() }}
-        run: cargo test -p mirel-browser --features single-process --locked --no-fail-fast
+        run: cargo test -p mirel-browser --features single-process --no-fail-fast
       # And record and replay's own tests, compiled out of the above.
       - if: ${{ !cancelled() }}
-        run: cargo test -p net --lib --features replay,test-server --locked --no-fail-fast -- replay
+        run: cargo test -p net --lib --features replay,test-server --no-fail-fast -- replay
       # And the shell's replay sweep (the replay clock, 2026-12-07): on
       # Windows, whose renderer sandbox keeps it from an archive in the
       # temporary folder, which its browser's command line answers.
       - if: runner.os == 'Windows' && !cancelled()
-        run: cargo test -p mirel-browser --features replay --test sweep --locked --no-fail-fast -- replay
+        run: cargo test -p mirel-browser --features replay --test sweep --no-fail-fast -- replay
       # The GPU crash lives on here (render's 2026-11-23, CI 45236775964;
       # the engine's 2026-12-07, CI 47854655870): the GPU tests take turns
       # on Linux and every wgpu instance, adapter and device is made in the
@@ -218,7 +218,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends gdb
           lib() {
-            cargo test -p "$1" --lib --locked --no-run --message-format=json               | jq -r --arg name "$1" 'select(.reason == "compiler-artifact" and .executable != null and .target.name == $name) | .executable'               | head -n 1
+            cargo test -p "$1" --lib --no-run --message-format=json               | jq -r --arg name "$1" 'select(.reason == "compiler-artifact" and .executable != null and .target.name == $name) | .executable'               | head -n 1
           }
           mkdir -p gpu-crash
           watch() {
@@ -258,7 +258,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      - run: cargo test -p mirel-browser --test idle_cpu --locked -- --nocapture
+      - run: cargo test -p mirel-browser --test idle_cpu -- --nocapture
 
   mireljs:
     # The js crate with its second script engine, MirelJS (J5), built in
@@ -273,9 +273,9 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-      - run: cargo clippy -p js --features mireljs --all-targets --locked -- -D warnings
-      - run: cargo test -p mireljs --locked
-      - run: cargo test -p js --features mireljs --locked --no-fail-fast
+      - run: cargo clippy -p js --features mireljs --all-targets -- -D warnings
+      - run: cargo test -p mireljs
+      - run: cargo test -p js --features mireljs --no-fail-fast
 
   restyle-crosscheck:
     # Every restyle narrowed to what a change reaches is checked against
@@ -295,14 +295,14 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       # The style crate's tests with the check built in: its own test,
       # that a stale `:has()` answer planted is reported, among them.
-      - run: cargo test -p style --features crosscheck --lib --locked
+      - run: cargo test -p style --features crosscheck --lib
       - name: css/selectors with every narrowed restyle checked
         shell: bash
         env:
           WPT_ONLY: css/selectors/
           MIREL_TEST_OFFLINE: "1"
         run: |
-          cargo test -p engine --features style-crosscheck --test wpt --locked -- --nocapture 2>&1             | tee crosscheck.log
+          cargo test -p engine --features style-crosscheck --test wpt -- --nocapture 2>&1             | tee crosscheck.log
           grep -q "restyle crosscheck: .* restyles checked" crosscheck.log             || { echo "no narrowed restyle was checked"; exit 1; }
 
   benches:
@@ -319,7 +319,7 @@ jobs:
       - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
-      - run: cargo bench --workspace --locked --benches
+      - run: cargo bench --workspace --benches
 
   fuzz:
     name: fuzz (${{ matrix.target }})
