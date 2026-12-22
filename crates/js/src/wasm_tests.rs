@@ -128,7 +128,7 @@ step("copied", () => {{ const b = new Uint8Array(add); const m = new WebAssembly
             r#"module=[true,"[object WebAssembly.Module]"]"#,
             "compileError=[true,true]",
             "moduleArg=threw TypeError: WebAssembly.Module(): Argument 0 must be a buffer source",
-            "moduleNoNew=threw TypeError: class constructors must be invoked with 'new'",
+            "moduleNoNew=threw TypeError: Class constructor Module cannot be invoked without 'new'",
             "copied=1",
         ]
     );
@@ -255,10 +255,10 @@ step("receiver", () => Object.getOwnPropertyDescriptor(WebAssembly.Instance.prot
             r#"shape=["0",2,"function",true,false,"length,name"]"#,
             // One line, as the reference writes a native function (D47).
             r#"string="function 0() { [native code] }""#,
-            "noNew=threw TypeError: not a constructor",
+            "noNew=threw TypeError: add is not a constructor",
             r#"same=[true,true,null,["add"],"[object WebAssembly.Instance]"]"#,
-            "frozen=threw TypeError: 'add' is read-only",
-            "symbol=threw TypeError: cannot convert symbol to number",
+            "frozen=threw TypeError: Cannot assign to read only property 'add' of object '[object Object]'",
+            "symbol=threw TypeError: Cannot convert a Symbol value to a number",
             "bigint=threw TypeError: Cannot convert a BigInt value to a number",
             r#"i64=["5","3","-1","bigint","12","1"]"#,
             "i64Number=threw TypeError: Cannot convert 5 to a BigInt",
