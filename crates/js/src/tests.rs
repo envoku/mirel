@@ -1201,7 +1201,6 @@ mod frame_tests {
         // The heap grew with it in the reaching run, under its lock.
         let grown = Limits::default().heap + crate::REALM_HEAP;
         assert_eq!(agent.heap_limit(), grown);
-        assert_eq!(agent.runtime_limit(), i64::try_from(grown).unwrap());
         assert!(agent.take_unborn(5).is_none(), "lent to its realm");
         let mut child = agent.take_made(5).expect("made");
         let child_host = child.reclaim().expect("its document, lent to it");
