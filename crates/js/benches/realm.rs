@@ -73,28 +73,18 @@ fn bench() {
         println!("{}", made(&args[at + 1]));
         return;
     }
-    let engines = ["quickjs", "mireljs"];
-    let mut colds = [Vec::new(), Vec::new()];
-    let mut warms = [Vec::new(), Vec::new()];
-    // Each engine's first realm out of the way of the warm rounds.
-    for engine in engines {
-        made(engine);
-    }
-    for round in 0..ROUNDS {
-        // The order turns each round, so neither engine is always first.
-        let order = if round % 2 == 0 { [0, 1] } else { [1, 0] };
-        for i in order {
-            colds[i].push(cold(engines[i]));
-            warms[i].push(median((0..WARM).map(|_| made(engines[i])).collect()));
-        }
+    let engine = "mireljs";
+    let mut colds = Vec::new();
+    let mut warms = Vec::new();
+    // First realm out of the way of the warm rounds.
+    made(engine);
+    for _ in 0..ROUNDS {
+        colds.push(cold(engine));
+        warms.push(median((0..WARM).map(|_| made(engine)).collect()));
     }
     for (name, runs) in [("cold", colds), ("warm", warms)] {
-        let [quick, mirel] = runs.map(median);
-        println!(
-            "a realm made, {name}: quickjs {quick:.1} ms, mireljs {mirel:.1} ms, \
-             mireljs/quickjs {:.2}",
-            mirel / quick
-        );
+        let mirel = median(runs);
+        println!("a realm made, {name}: mireljs {mirel:.1} ms");
     }
 }
 
