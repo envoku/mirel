@@ -7,7 +7,7 @@ word 8 364 P
 word 8 51 Hello
 word 100 51 from
 word 184 51 Mirel
-word 284 51 Browser
+word 272 51 Browser
 word 8 96 A
 word 24 96 hobby
 word 78 96 browser

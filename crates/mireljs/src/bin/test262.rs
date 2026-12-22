@@ -37,6 +37,8 @@
 //! not list, or passes that they do: progress is a shrinking file, and a
 //! regression cannot pass unseen.
 
+#![forbid(unsafe_code)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

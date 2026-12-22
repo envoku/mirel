@@ -3477,8 +3477,7 @@ var facts = {
             },
         ] {
             let agent = super::Agent::new(Limits::default(), None);
-            let realm =
-                super::MirelJsRealm::<Recorder>::new(&kind, &agent, None).expect("a realm");
+            let realm = super::MirelJsRealm::<Recorder>::new(&kind, &agent, None).expect("a realm");
             assert_eq!(
                 *realm.shared.not_yet.borrow(),
                 Vec::<&str>::new(),

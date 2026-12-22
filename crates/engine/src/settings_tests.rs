@@ -109,10 +109,7 @@ fn the_settings_are_kept_in_the_profile_through_the_context() {
     assert!(context.settings_changes() > before);
     // The session's tabs kept quietly: no change readers act on.
     let changes = context.settings_changes();
-    context.keep_session(vec![
-        "https://a.test/".to_owned(),
-        "about:mirel".to_owned(),
-    ]);
+    context.keep_session(vec!["https://a.test/".to_owned(), "about:mirel".to_owned()]);
     assert_eq!(context.settings_changes(), changes);
     context
         .flush_profile(std::time::Duration::from_secs(10))

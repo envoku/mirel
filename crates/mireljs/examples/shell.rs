@@ -7,6 +7,8 @@
 //!
 //! A file is named in stack frames by its path, or by `-n`'s URL.
 
+#![forbid(unsafe_code)]
+
 use mireljs::agent::{Agent, AgentOptions, Outcome, PropertyDescriptor};
 
 fn main() {

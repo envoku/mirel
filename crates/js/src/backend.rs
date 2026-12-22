@@ -16,9 +16,9 @@ compile_error!("the js crate needs a script engine: its `quickjs` feature");
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, OnceLock};
 
-use crate::quickjs;
 #[cfg(feature = "mireljs")]
 use crate::mireljs;
+use crate::quickjs;
 use crate::{
     ErrorKind, Limits, Member, Realm, RealmKind, ScriptEngine, ScriptError, ScriptingHost,
 };
@@ -48,8 +48,7 @@ impl Engine {
             "mireljs" => Ok(Engine(Backend::MirelJs)),
             #[cfg(not(feature = "mireljs"))]
             "mireljs" => Err(
-                "MIREL_JS_ENGINE=mireljs: this build has no MirelJS (its `mireljs` feature)"
-                    .into(),
+                "MIREL_JS_ENGINE=mireljs: this build has no MirelJS (its `mireljs` feature)".into(),
             ),
             other => Err(format!(
                 "MIREL_JS_ENGINE names no script engine: {other:?} (this build has quickjs)"
@@ -307,10 +306,7 @@ mod tests {
     fn only_the_builds_engines_are_accepted() {
         assert_eq!(Engine::named(DEFAULT_ENGINE), Ok(engine()));
         assert!(Engine::named("quickjs").is_ok());
-        assert_eq!(
-            Engine::named("mireljs").is_ok(),
-            cfg!(feature = "mireljs")
-        );
+        assert_eq!(Engine::named("mireljs").is_ok(), cfg!(feature = "mireljs"));
         for refused in ["v8", "QuickJS", " quickjs", "MirelJS", ""] {
             let why = Engine::named(refused).unwrap_err();
             assert!(why.starts_with("MIREL_JS_ENGINE"), "{why}");

@@ -23,11 +23,7 @@ pub const FORMAT: u32 = 1;
 /// every source file of the crate (`build.rs`). Bytes carry the stamp of
 /// the build that wrote them and are refused by any other, so that a
 /// unit is only ever run by the code that compiled it.
-pub const STAMP: &str = concat!(
-    env!("CARGO_PKG_VERSION"),
-    "/",
-    env!("MIRELJS_SOURCE_STAMP")
-);
+pub const STAMP: &str = concat!(env!("CARGO_PKG_VERSION"), "/", env!("MIRELJS_SOURCE_STAMP"));
 
 /// `unit` as bytes.
 pub fn unit_to_bytes(unit: &CompiledUnit) -> Vec<u8> {

@@ -26,6 +26,7 @@ ignore = [
     # 2026-10-23; a later release would be a download the maintainer
     # approves. Until then the one version is acknowledged.
     { crate = "clipboard-win@5.4.1", reason = "yanked upstream; its replacement awaits the maintainer's approval to download" },
+    { crate = "owned_ttf_parser@0.25.1", reason = "yanked upstream; its replacement awaits a lockfile update" },
     # rav1d (M40, D36) builds its decoder with paste's macros: code that
     # runs in the compiler, none of it in the browser.
     { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained; a compile-time macro crate of rav1d's, nothing of it runs (M40, D36)" },

@@ -19,6 +19,8 @@ mod backend;
 mod bindings;
 mod dom;
 mod intl;
+#[cfg(feature = "mireljs")]
+mod mireljs;
 mod natives;
 mod pattern;
 mod quickjs;
@@ -26,8 +28,6 @@ mod quickjs;
 pub mod replay;
 #[cfg(all(test, feature = "replay"))]
 mod replay_tests;
-#[cfg(feature = "mireljs")]
-mod mireljs;
 mod stack;
 mod tasks;
 mod wasm;

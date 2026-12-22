@@ -29,6 +29,8 @@
 //! byte offset alone, unless `--context` asks for the source around it
 //! (for local triage only).
 
+#![forbid(unsafe_code)]
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
