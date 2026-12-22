@@ -2488,7 +2488,7 @@ fn console_message<'s, H: ScriptingHost>(
         _ => ConsoleKind::Log,
     };
     let previews = scope.string_text(args[2]).unwrap_or_default();
-    let stack = crate::quickjs::parse_stack(&scope.string_text(args[3]).unwrap_or_default());
+    let stack = crate::stack_parse::parse_stack(&scope.string_text(args[3]).unwrap_or_default());
     let first = scope.as_number(args[5]).unwrap_or(0.0).max(0.0) as usize;
     let key = scope.key("length");
     let length = scope.get_property(args[4], key)?;
@@ -2571,9 +2571,9 @@ fn console_text<H: ScriptingHost>(
             's' | 'o' | 'O' => out.push_str(&console_describe(scope, shared, arg)),
             'd' | 'i' | 'f' => {
                 let parse = if spec == 'f' {
-                    crate::quickjs::console::parse_float
+                    crate::console_parse::parse_float
                 } else {
-                    crate::quickjs::console::parse_int
+                    crate::console_parse::parse_int
                 };
                 // A symbol's text, `Symbol(...)`, parses to NaN, as its
                 // number is on QuickJS-ng's backend.
@@ -3175,7 +3175,7 @@ fn thrown_error(scope: &mut Scope<'_>, thrown: Thrown<'_>, url: &str) -> ScriptE
         (Some(n), _) => n,
         (None, _) => scope.to_text(e).unwrap_or_default(),
     };
-    let frames = crate::quickjs::parse_stack(&stack);
+    let frames = crate::stack_parse::parse_stack(&stack);
     let (at, line, column) = frames
         .first()
         .map(|f| (f.url.clone(), f.line, f.column))
@@ -4303,9 +4303,7 @@ var facts = {
                 done
             }};
         }
-        let quick = navigated!(crate::quickjs::QuickJs);
         let mirel = navigated!(MirelJs);
-        assert_eq!(mirel, quick);
         assert_eq!(mirel, Completion::String("new,kept,true,new".into()));
     }
 }

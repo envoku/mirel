@@ -20,15 +20,10 @@
 # exports `no_mangle`. Strings and line comments are cut first.
 ALLOWED=(
   crates/shell/src/platform.rs
-  crates/js/src/quickjs/bytecode.rs
   crates/js/src/stack.rs
-  crates/js/src/quickjs/sampler.rs
-  crates/js/src/quickjs/wasm.rs
-  crates/js/src/quickjs/context.rs
   crates/media/src/av1.rs
   crates/engine/tests/wasm/
   crates/crypto/src/native.rs
-  crates/js/src/quickjs/bytes_in.rs
 )
 skip=()
 for path in "${ALLOWED[@]}"; do
