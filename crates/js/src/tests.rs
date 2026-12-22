@@ -1,7 +1,8 @@
+use crate::mireljs::MirelJs as QuickJs;
 use crate::test_tree::Tree;
 use crate::{
-    Answer, Call, Completion, ConsoleLevel, Death, DomError, ErrorKind, Limits, QuickJs, Realm,
-    Script, ScriptEngine, ScriptError, ScriptingHost, Task,
+    Answer, Call, Completion, ConsoleLevel, Death, DomError, ErrorKind, Limits, Realm, Script,
+    ScriptEngine, ScriptError, ScriptingHost, Task,
 };
 
 /// A host that records what scripts do to it, with a small tree for the

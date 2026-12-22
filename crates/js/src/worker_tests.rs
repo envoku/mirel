@@ -8,27 +8,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
+use crate::mireljs::MirelJs;
 use crate::tests::{Recorder, logged, script};
-use crate::{ErrorKind, Limits, QuickJs, Realm, RealmKind, ScriptEngine};
+use crate::{ErrorKind, Limits, Realm, RealmKind, ScriptEngine};
 
-/// The engines of the build: QuickJS-ng, and MirelJS with its feature.
-const ENGINES: &[&str] = &[
-    "quickjs",
-    #[cfg(feature = "mireljs")]
-    "mireljs",
-];
+/// The engines of the build: MirelJS.
+const ENGINES: &[&str] = &["mireljs"];
 
 /// A worker's realm on `engine`.
-fn worker(engine: &str, stop: Option<Arc<AtomicBool>>) -> Box<dyn Realm<Recorder>> {
+fn worker(_engine: &str, stop: Option<Arc<AtomicBool>>) -> Box<dyn Realm<Recorder>> {
     let kind = RealmKind::DedicatedWorker {
         name: "probe".to_owned(),
     };
-    match engine {
-        #[cfg(feature = "mireljs")]
-        "mireljs" => crate::mireljs::MirelJs.realm_of(kind, Limits::worker(), stop),
-        _ => QuickJs.realm_of(kind, Limits::worker(), stop),
-    }
-    .expect("a realm")
+    MirelJs
+        .realm_of(kind, Limits::worker(), stop)
+        .expect("a realm")
 }
 
 /// The console's lines after running `source` in a worker's realm: the

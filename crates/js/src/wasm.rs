@@ -77,6 +77,7 @@ impl RunBudget for Budget {
 /// memory's own bytes lent in place, of the length they had when the
 /// buffer was made (MirelJS's external store).
 pub(crate) enum Mirror {
+    #[allow(dead_code)]
     Copy(Vec<u8>),
     // MirelJS's backend's alone.
     #[cfg_attr(not(feature = "mireljs"), allow(dead_code))]
@@ -278,6 +279,7 @@ pub(crate) struct Wasm {
     mirrors: HashMap<u32, Mirror>,
     /// The runs of [`MIRROR_CHUNK`] bytes scripts' writes brought into
     /// memories ([`Wasm::sync_in`]), for the tests.
+    #[allow(dead_code)]
     synced_in: u64,
 }
 
@@ -1136,6 +1138,7 @@ impl Wasm {
 
     /// The bytes of a new buffer of the memory `handle`, kept as its
     /// mirror.
+    #[allow(dead_code)]
     pub(crate) fn memory_mirror(&mut self, handle: f64) -> Result<Vec<u8>, WasmError> {
         let memory = Wasm::kept(&self.memories, handle, "a memory")?;
         let bytes = memory.data(&self.store).to_vec();
@@ -1183,6 +1186,7 @@ impl Wasm {
     /// next leaving's to report. Was every byte of the buffer as base64
     /// at each call into the store (Twitch's player's worker: 32 MB, a
     /// dozen times a second).
+    #[allow(dead_code)]
     pub(crate) fn sync_in(&mut self, handle: f64, bytes: Option<&[u8]>) -> Result<(), WasmError> {
         let memory = Wasm::kept(&self.memories, handle, "a memory")?;
         let Some(Mirror::Copy(mirror)) = self.mirrors.get_mut(&(handle as u32)) else {
