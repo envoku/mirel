@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [features]
-default = ["quickjs"]
+default = ["quickjs", "mireljs"]
 # The script engines a build has (MirelJS's design note, J0): QuickJS-ng,
 # the default; `mireljs` adds the MirelJS backend (J5), pinned to a
 # commit of its repository, off by default and in no shipped build until

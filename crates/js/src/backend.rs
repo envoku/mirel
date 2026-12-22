@@ -24,6 +24,10 @@ use crate::{
 };
 
 /// The engine a process runs when `MIREL_JS_ENGINE` is unset.
+#[cfg(feature = "mireljs")]
+pub const DEFAULT_ENGINE: &str = "mireljs";
+/// The engine a process runs when `MIREL_JS_ENGINE` is unset.
+#[cfg(not(feature = "mireljs"))]
 pub const DEFAULT_ENGINE: &str = "quickjs";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
