@@ -323,6 +323,7 @@ jobs:
 
   fuzz:
     name: fuzz (${{ matrix.target }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # A backstop: a target whose inputs grew slow runs on until libFuzzer
     # next looks at its clock, between inputs, which held a push run open
