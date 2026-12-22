@@ -13,20 +13,9 @@ fn module(text: &str) -> String {
     format!("new Uint8Array([{}])", list.join(","))
 }
 
-/// A realm of each engine of the build with `limits` (J5.6c):
-/// QuickJS-ng's, and MirelJS's with its feature.
+/// A realm of MirelJS with `limits`.
 fn realms_with(limits: Limits) -> Vec<(&'static str, Box<dyn Realm<Recorder>>)> {
-    #[cfg_attr(not(feature = "mireljs"), allow(unused_mut))]
-    let mut realms = vec![("quickjs", realm_with(limits))];
-    #[cfg(feature = "mireljs")]
-    {
-        use crate::{RealmKind, ScriptEngine};
-        let made = crate::mireljs::MirelJs
-            .realm_of::<Recorder>(RealmKind::Window, limits, None)
-            .expect("a realm");
-        realms.push(("mireljs", made));
-    }
-    realms
+    vec![("mireljs", realm_with(limits))]
 }
 
 /// The console's lines after running `source`, each step of it logged

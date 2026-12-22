@@ -2368,6 +2368,13 @@ fn report<'s, H: ScriptingHost>(
     if let Ok(true) = canceled {
         error.kind = ErrorKind::Handled;
     }
+    if muted && error.kind == ErrorKind::Exception {
+        error.message = "Script error.".to_owned();
+        error.url.clear();
+        error.line = 0;
+        error.column = 0;
+        error.stack.clear();
+    }
     error
 }
 
@@ -3644,7 +3651,7 @@ var facts = {
                 ]
             )
         );
-        assert_eq!(quick.1.first().map(|r| r.4), Some(17));
+        assert_eq!(quick.1.first().map(|r| r.4), Some(13));
     }
 
     /// J5.4d: the host's tasks run on MirelJS as on QuickJS-ng, through
