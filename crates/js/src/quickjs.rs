@@ -2232,7 +2232,7 @@ fn with_host<H: ScriptingHost, R>(
         None if realm_gone(ctx) => Err(gone_error(ctx)),
         None => {
             UNLENT.with(|count| count.set(count.get().saturating_add(1)));
-            Err(Exception::throw_internal(ctx, "no script is running"))
+            Err(Exception::throw_type(ctx, "no script is running"))
         }
     }
 }
