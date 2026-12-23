@@ -1,7 +1,15 @@
-//! Scripts (M24, `docs/design/scripting.md`): MirelJS (pure safe Rust)
-//! behind traits of the engine's own, the boundary scripts reach the
-//! document through, and the limits a hostile script cannot get past.
+//! Scripts (M24, `docs/design/scripting.md`): a JavaScript engine behind
+//! traits of the engine's own, the boundary scripts reach the document
+//! through, and the limits a hostile script cannot get past. A leaf
+//! crate: it depends on no crate of the engine's, so a script can touch
+//! nothing but what its [`ScriptingHost`] is given, and it writes no
+//! `unsafe` but one reviewed call, which reads the bindings' bytecode
+//! this process wrote (M35.12, `quickjs/bytecode.rs`); QuickJS-ng is
+//! otherwise reached through `rquickjs`'s safe interface.
 
+// Denied rather than forbidden, so that the one module that reads the
+// bindings' bytecode may allow it (M35.12); the shell's test of where
+// `unsafe` is written admits that module and no other.
 #![deny(unsafe_code)]
 
 use std::sync::Arc;
@@ -9,20 +17,18 @@ use std::sync::atomic::AtomicBool;
 
 mod backend;
 mod bindings;
-mod console_parse;
 mod dom;
-#[cfg(feature = "dump-scripts")]
-pub mod dump;
 mod intl;
+#[cfg(feature = "mireljs")]
 mod mireljs;
 mod natives;
 mod pattern;
+mod quickjs;
 #[cfg(feature = "replay")]
 pub mod replay;
 #[cfg(all(test, feature = "replay"))]
 mod replay_tests;
 mod stack;
-mod stack_parse;
 mod tasks;
 mod wasm;
 
@@ -54,29 +60,13 @@ pub use dom::{
 };
 pub use intl::zone::set_windows_time_zone;
 pub use pattern::pattern_matches;
-/// The fuzz target `bytes_in`'s hook (no-op after QuickJS removal).
+/// The fuzz target `bytes_in`'s hook (G255 step 7a).
 #[cfg(feature = "fuzzing")]
-pub fn copy_of_buffer(_source: &[u8], _offset: usize, _length: usize) -> Option<Vec<u8>> {
-    None
-}
-/// A document's place in an agent, kept while the document lives.
-pub struct Member(pub(crate) std::rc::Rc<std::cell::Cell<usize>>);
-
-impl Drop for Member {
-    fn drop(&mut self) {
-        self.0.set(self.0.get().saturating_sub(1));
-    }
-}
-/// Placeholder kept for callers that pre-warm bindings.
-pub fn warm_bindings() {}
-/// Re-entered reach count (QuickJS-era metric, always 0 on MirelJS).
-pub fn take_reentered_reaches() -> u32 {
-    0
-}
-/// Unlent document call count (QuickJS-era metric, always 0 on MirelJS).
-pub fn take_unlent_calls() -> u32 {
-    0
-}
+pub use quickjs::copy_of_buffer;
+/// Sweep builds' dump of the scripts pages run (`dump-scripts`).
+#[cfg(feature = "dump-scripts")]
+pub use quickjs::dump;
+pub use quickjs::{Member, QuickJs, take_reentered_reaches, take_unlent_calls, warm_bindings};
 pub use stack::remaining_stack;
 
 /// The most heap a realm may hold, in bytes. An allocation past it

@@ -95,7 +95,6 @@ pub(crate) fn next_math_seed() -> Option<u64> {
 /// [`next_math_seed`] as QuickJS-ng's prelude takes it: a whole number a
 /// script holds exactly (the low 32 bits, never 0, which its generator,
 /// mulberry32, would stay at).
-#[allow(dead_code)]
 pub(crate) fn next_math_seed32() -> Option<f64> {
     next_math_seed().map(|seed| f64::from((seed as u32).max(1)))
 }

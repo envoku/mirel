@@ -288,7 +288,6 @@ fn script_at<'a>(source: &'a str, url: &'a str, base: &'a str, options: u32) -> 
 }
 
 #[test]
-#[ignore = "mireljs: dynamic import() base URL inside eval not yet tracked"]
 fn import_in_code_a_string_compiled_resolves_against_the_script_that_made_it() {
     let mut realm = realm();
     let mut host = Recorder::default();

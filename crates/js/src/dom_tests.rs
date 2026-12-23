@@ -173,7 +173,6 @@ fn one_node_is_one_object_while_it_lives() {
 }
 
 #[test]
-#[ignore = "mireljs: tracing GC release timing differs from QuickJS refcount"]
 fn an_object_let_go_of_releases_its_node() {
     let (_, host) = run("for (var i = 0; i < 10; i++) document.createElement('p'); \
                          var kept = document.createElement('b');");
@@ -204,7 +203,6 @@ fn an_object_let_go_of_releases_its_node() {
 }
 
 #[test]
-#[ignore = "mireljs: tracing GC release timing differs from QuickJS refcount"]
 fn a_node_given_again_after_its_object_died_gets_a_new_one() {
     // The first object is collected before its finalizer runs; the
     // second is made meanwhile and must not be released by the first's.

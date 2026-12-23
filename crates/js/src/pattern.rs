@@ -1,61 +1,67 @@
 //! The `pattern` attribute's regular expressions (M26.9b,
 //! `docs/design/events.md`, "Constraint validation", HTML section
 //! 4.10.5.3.6): an ECMAScript regular expression with the `v` flag,
-//! matched by MirelJS whether the page's scripts run or not, in a small
-//! agent of its own on each thread, with no DOM and bounded heap/stack.
+//! matched by QuickJS-ng whether the page's scripts run or not, in a
+//! small context of its own on each thread, with no DOM, a small heap
+//! and a small step budget, the page's own scripts having no part in it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::rc::Rc;
 
-use mireljs::agent::{Agent, AgentOptions, Outcome};
+use rquickjs::{Context, Function, Persistent, Runtime, Value};
 
-/// The heap the patterns' agent may use.
+/// The heap the patterns' context may use.
 const PATTERN_HEAP: usize = 8 << 20;
 /// Its stack.
 const PATTERN_STACK: usize = 256 << 10;
+/// The interrupt checks a match may take, as a script's steps are
+/// counted: what stops a catastrophic backtrack.
+const PATTERN_STEPS: u32 = 200;
 /// The answers kept, by pattern and value, before they are forgotten.
 const MAX_ANSWERS: usize = 1024;
 
-/// Quotes `text` as a JavaScript string literal.
-fn js_quote(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\u{2028}' => out.push_str("\\u2028"),
-            '\u{2029}' => out.push_str("\\u2029"),
-            c if c.is_control() => {
-                use std::fmt::Write as _;
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
-/// The agent and the answers so far.
+/// The context and its matcher function, and the answers so far.
 struct Patterns {
-    agent: Agent,
+    context: Context,
+    test: Persistent<Function<'static>>,
+    steps: Rc<Cell<u32>>,
     answers: HashMap<(String, String), Option<bool>>,
+    // Dropped last: the context and the function are the runtime's.
+    _runtime: Runtime,
 }
 
 impl Patterns {
-    fn new() -> Patterns {
-        let mut agent = Agent::new(AgentOptions {
-            heap_limit: PATTERN_HEAP,
-            ..AgentOptions::default()
-        });
-        agent.set_stack_limit(Some(PATTERN_STACK));
-        Patterns {
-            agent,
+    fn new() -> Option<Patterns> {
+        let runtime = Runtime::new().ok()?;
+        runtime.set_memory_limit(PATTERN_HEAP);
+        runtime.set_max_stack_size(PATTERN_STACK);
+        let steps = Rc::new(Cell::new(0u32));
+        let taken = steps.clone();
+        runtime.set_interrupt_handler(Some(Box::new(move || {
+            let n = taken.get().saturating_add(1);
+            taken.set(n);
+            n > PATTERN_STEPS
+        })));
+        let context = Context::full(&runtime).ok()?;
+        let test = context.with(|ctx| {
+            let function: Function = ctx
+                .eval(
+                    "(function (p, v) { var r; \
+                       try { r = new RegExp('^(?:' + p + ')$', 'v'); } \
+                       catch (e) { return null; } \
+                       return r.test(v); })",
+                )
+                .ok()?;
+            Some(Persistent::save(&ctx, function))
+        })?;
+        Some(Patterns {
+            context,
+            test,
+            steps,
             answers: HashMap::new(),
-        }
+            _runtime: runtime,
+        })
     }
 
     fn check(&mut self, pattern: &str, value: &str) -> Option<bool> {
@@ -63,14 +69,11 @@ impl Patterns {
         if let Some(&answer) = self.answers.get(&key) {
             return answer;
         }
-        let source = format!(
-            "(function (p, v) {{ try {{ return new RegExp('^(?:' + p + ')$', 'v').test(v); }} catch (e) {{ return null; }} }})({}, {})",
-            js_quote(pattern),
-            js_quote(value)
-        );
-        let answer = self.agent.scope(|scope| match scope.run_script(&source) {
-            Ok(Outcome::Value(value)) => scope.as_bool(value),
-            _ => None,
+        self.steps.set(0);
+        let answer = self.context.with(|ctx| {
+            let test = self.test.clone().restore(&ctx).ok()?;
+            let result: Value = test.call((pattern, value)).ok()?;
+            result.as_bool()
         });
         if self.answers.len() >= MAX_ANSWERS {
             self.answers.clear();
@@ -93,7 +96,7 @@ pub fn pattern_matches(pattern: &str, value: &str) -> Option<bool> {
     PATTERNS.with(|cell| {
         let mut patterns = cell.borrow_mut();
         if patterns.is_none() {
-            *patterns = Some(Patterns::new());
+            *patterns = Patterns::new();
         }
         patterns.as_mut()?.check(pattern, value)
     })
@@ -114,6 +117,9 @@ mod tests {
         assert_eq!(pattern_matches("[\\p{L}--[a-z]]+", "Ab"), Some(false));
         // One that does not compile is no constraint.
         assert_eq!(pattern_matches("(", "x"), None);
+        // A catastrophic backtrack runs out of its budget.
+        let value = format!("{}!", "a".repeat(40));
+        assert_eq!(pattern_matches("(a+)+", &value), None);
         // Asked again, the same answer.
         assert_eq!(pattern_matches("[0-9]{3}", "123"), Some(true));
     }

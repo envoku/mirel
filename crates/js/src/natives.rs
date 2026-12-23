@@ -10,7 +10,6 @@ use crate::{Call, CustomCall, Handle, MAX_HANDLE, WORK_PER_STEP};
 /// What the natives charge the work they report to (engine-neutral
 /// since J5.6b, as WebAssembly's natives charge it): the run's steps,
 /// the work not yet a whole step, and the budget's end.
-#[allow(dead_code)]
 #[derive(Clone)]
 pub(crate) struct Budget {
     pub(crate) steps: std::rc::Rc<std::cell::Cell<u32>>,
@@ -19,7 +18,6 @@ pub(crate) struct Budget {
     pub(crate) limit: u32,
 }
 
-#[allow(dead_code)]
 impl Budget {
     /// Adds `units` of work, a step for each [`WORK_PER_STEP`]; past the
     /// budget the run is spent, which the interrupt handler ends at its
@@ -133,7 +131,6 @@ pub(crate) enum ArgError {
     Internal(&'static str),
     /// The engine's own reading of a value threw, which the engine keeps
     /// to throw as it is.
-    #[allow(dead_code)]
     Raised,
 }
 

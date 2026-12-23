@@ -1863,14 +1863,35 @@ mod tests {
         sources(&root.join("crates"), &mut files);
         sources(&root.join("fuzz").join("fuzz_targets"), &mut files);
         assert!(files.len() > 100, "the workspace's sources found");
+        // M35.12's reading of the bindings' bytecode, reviewed, is the one
+        // block outside the platform module, and its crate denies `unsafe`
+        // rather than forbidding it so that the module may allow it.
+        const BYTECODE: &str = "crates/js/src/quickjs/bytecode.rs";
         // M40's AV1 decoder, reached through its C interface (D36): the
         // media crate denies `unsafe` but in that module.
         const AV1: &str = "crates/media/src/av1.rs";
         const AV1_BLOCKS: usize = 12;
         // G253's question of the calling thread's stack's bounds, one
         // block for each system that answers it, reviewed: the js crate's
-        // only module that allows `unsafe`.
+        // second module that allows `unsafe`.
         const STACK: &str = "crates/js/src/stack.rs";
+        // The scripts' sampler's reading of a runtime's frames, built with
+        // the `js-sampler` feature alone (never shipped), reviewed: the js
+        // crate's third module that allows `unsafe`.
+        const SAMPLER: &str = "crates/js/src/quickjs/sampler.rs";
+        // A WebAssembly memory's buffer read in place as a call enters
+        // the store (twitch's player), reviewed: the js crate's fourth.
+        const WASM: &str = "crates/js/src/quickjs/wasm.rs";
+        // A buffer's bytes copied in place for a native where its
+        // binding's spec copies them (G255 step 7a, the lead's ruling),
+        // never a shared one's, the range checked against the buffer's
+        // length as it is: the js crate's fifth, one block, reviewed.
+        const BYTES_IN: &str = "crates/js/src/quickjs/bytes_in.rs";
+        // A realm's context given QuickJS-ng's base64 intrinsic, which
+        // its runtime's second context lacked (G90), and a realm's
+        // context made and entered under a run's held lock (G90 phase 3
+        // (b)): three blocks, reviewed.
+        const CONTEXT: &str = "crates/js/src/quickjs/context.rs";
         // Web Crypto's calls into aws-lc's C library where aws-lc-rs
         // has none (G255, the lead's ruling): AES-GCM at any IV and tag
         // length, RSA's keys (generated, parsed, checked, their parts and
@@ -1882,8 +1903,13 @@ mod tests {
         const NATIVE: &str = "crates/crypto/src/native.rs";
         const NATIVE_BLOCKS: usize = 41;
         let mut native_blocks = 0;
+        let mut context_blocks = 0;
         let mut stack_blocks = 0;
+        let mut sampler_blocks = 0;
+        let mut wasm_blocks = 0;
+        let mut bytes_in_blocks = 0;
         let mut blocks = 0;
+        let mut bytecode_blocks = 0;
         let mut av1_blocks = 0;
         for file in &files {
             let name = file
@@ -1905,8 +1931,13 @@ mod tests {
                 }
                 assert!(
                     name == "crates/shell/src/platform.rs"
+                        || name == BYTECODE
                         || name == AV1
                         || name == STACK
+                        || name == SAMPLER
+                        || name == WASM
+                        || name == BYTES_IN
+                        || name == CONTEXT
                         || name == NATIVE,
                     "unsafe in {name} at line {}",
                     n + 1
@@ -1932,10 +1963,20 @@ mod tests {
                     "{name}:{}: an unsafe block without its argument",
                     n + 1
                 );
-                if name == AV1 {
+                if name == BYTECODE {
+                    bytecode_blocks += 1;
+                } else if name == AV1 {
                     av1_blocks += 1;
                 } else if name == STACK {
                     stack_blocks += 1;
+                } else if name == SAMPLER {
+                    sampler_blocks += 1;
+                } else if name == WASM {
+                    wasm_blocks += 1;
+                } else if name == BYTES_IN {
+                    bytes_in_blocks += 1;
+                } else if name == CONTEXT {
+                    context_blocks += 1;
                 } else if name == NATIVE {
                     native_blocks += 1;
                 } else {
@@ -1966,8 +2007,13 @@ mod tests {
             }
         }
         assert!(blocks >= 4, "the platform module's blocks found: {blocks}");
+        assert_eq!(bytecode_blocks, 1, "the bytecode's one reviewed block");
         assert_eq!(av1_blocks, AV1_BLOCKS, "the AV1 module's reviewed blocks");
         assert_eq!(stack_blocks, 3, "the stack module's reviewed blocks");
+        assert_eq!(sampler_blocks, 2, "the sampler's reviewed blocks");
+        assert_eq!(wasm_blocks, 1, "the WebAssembly memory's reviewed block");
+        assert_eq!(bytes_in_blocks, 1, "the bytes in's reviewed block");
+        assert_eq!(context_blocks, 3, "the realm's context's reviewed blocks");
         assert_eq!(native_blocks, NATIVE_BLOCKS, "Web Crypto's reviewed blocks");
         // The shell denies it but where the platform module allows it.
         let shell = std::fs::read_to_string(root.join("crates/shell/src/main.rs")).unwrap();

@@ -3,9 +3,8 @@
 //! same names after, and a page that touches a chunk gets what it got
 //! when the bindings were made at once.
 
-use crate::mireljs::MirelJs as QuickJs;
 use crate::tests::{Recorder, realm, script};
-use crate::{Completion, Limits, Realm, RealmKind, ScriptEngine};
+use crate::{Completion, Limits, QuickJs, Realm, RealmKind, ScriptEngine};
 
 /// The string `source` ends with, run in a new realm of `kind`.
 fn evaluated_in(kind: RealmKind, source: &str) -> String {

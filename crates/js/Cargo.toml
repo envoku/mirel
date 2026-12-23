@@ -5,22 +5,35 @@ edition.workspace = true
 license.workspace = true
 
 [features]
-default = ["mireljs"]
-# The script engine: MirelJS, pure safe Rust in `crates/mireljs`.
-mireljs = []
-# The sampler tool feature (kept as a no-op feature flag for CLI compatibility).
+default = ["quickjs"]
+# The script engines a build has (MirelJS's design note, J0): QuickJS-ng,
+# the default; `mireljs` adds the MirelJS backend (J5), pinned to a
+# commit of its repository, off by default and in no shipped build until
+# J7. A process runs one, `MIREL_JS_ENGINE` choosing (`backend.rs`).
+quickjs = []
+mireljs = ["dep:mireljs"]
+# The sampler of the scripts a realm runs, by URL (`quickjs/sampler.rs`),
+# which `MIREL_JS_SAMPLE` turns on: a tool, never shipped. Off, compiled
+# out, and the variable is never read.
 js-sampler = []
-# Sweep builds' dump of the scripts pages run (`dump.rs`), into
+# Sweep builds' dump of the scripts pages run (`quickjs/dump.rs`), into
 # the directory `MIREL_DUMP_SCRIPTS` names: a corpus for parsers, never
 # shipped. Off, compiled out, and the variable is never read.
 dump-scripts = []
-# The fuzz targets' hook (`copy_of_buffer`).
+# The fuzz targets' hook into the copy of a buffer's bytes for a native
+# (`quickjs/bytes_in.rs`, G255 step 7a): never shipped.
 fuzzing = []
-# A replayed run's clock and seed (`replay.rs`).
+# A replayed run's clock and seed (`replay.rs`): `Date` from the time the
+# archive was recorded at, `Math.random` from a seed, on both engines.
+# Never in a release or dogfood build; the release check looks for
+# `replay::MARK` in the binary.
 replay = []
 
 [dependencies]
-mireljs.workspace = true
+rquickjs.workspace = true
+# MirelJS (J5), at the commit its backend was written against: moved by
+# hand, with the backend.
+mireljs = { workspace = true, optional = true }
 wasmi.workspace = true
 wasmi_core.workspace = true
 wasmparser.workspace = true
@@ -51,7 +64,7 @@ libc.workspace = true
 # the same MirelJS as the runtime's, which the `mireljs` feature brings
 # in both as a dependency and as this.
 [build-dependencies]
-mireljs.workspace = true
+mireljs = { workspace = true, optional = true }
 
 # A realm made on each engine, paired (J5.7's bar): run by hand.
 [[bench]]

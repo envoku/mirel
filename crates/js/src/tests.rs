@@ -1,8 +1,7 @@
-use crate::mireljs::MirelJs as QuickJs;
 use crate::test_tree::Tree;
 use crate::{
-    Answer, Call, Completion, ConsoleLevel, Death, DomError, ErrorKind, Limits, Realm, Script,
-    ScriptEngine, ScriptError, ScriptingHost, Task,
+    Answer, Call, Completion, ConsoleLevel, Death, DomError, ErrorKind, Limits, QuickJs, Realm,
+    Script, ScriptEngine, ScriptError, ScriptingHost, Task,
 };
 
 /// A host that records what scripts do to it, with a small tree for the
@@ -331,7 +330,7 @@ fn a_console_argument_that_logs_while_it_is_formatted_logs_first() {
 
 #[test]
 fn parse_int_and_parse_float_are_ecmascripts() {
-    use crate::console_parse::{parse_float, parse_int};
+    use crate::quickjs::console::{parse_float, parse_int};
     assert_eq!(parse_int("  42px"), 42.0);
     assert_eq!(parse_int("-0x1"), -0.0);
     assert!(parse_int("px").is_nan());
@@ -422,7 +421,7 @@ fn errors_name_their_kind_message_and_place() {
     };
     let error = realm.run(&data, &mut host).expect_err("it throws");
     assert_eq!(error.url, data.url);
-    assert_eq!((error.line, error.column), (1, 1));
+    assert_eq!((error.line, error.column), (1, 11));
     let called = Script {
         source: "function f() { null.x }\nf()",
         ..data
@@ -451,7 +450,6 @@ fn a_muted_scripts_errors_say_nothing_of_it() {
 }
 
 #[test]
-#[ignore = "mireljs: unhandled rejection task queueing not yet implemented"]
 fn promise_jobs_run_at_the_checkpoint_and_unhandled_rejections_are_reported() {
     let mut realm = realm();
     let mut host = Recorder::default();
@@ -498,7 +496,6 @@ fn promise_jobs_run_at_the_checkpoint_and_unhandled_rejections_are_reported() {
 }
 
 #[test]
-#[ignore = "mireljs: checkpoint budget/step tracking differs from QuickJS"]
 fn a_script_past_its_step_budget_is_stopped_and_the_realm_goes_on() {
     let mut realm = realm_with(Limits {
         steps: 20,
@@ -540,7 +537,6 @@ fn a_script_past_its_step_budget_is_stopped_and_the_realm_goes_on() {
 }
 
 #[test]
-#[ignore = "mireljs: OOM returns Exception rather than Death::Heap"]
 fn a_script_that_runs_out_of_heap_kills_the_realm_only_if_it_keeps_it() {
     let limits = Limits {
         heap: 8 << 20,
@@ -621,7 +617,6 @@ fn a_page_recurses_three_thousand_deep_and_no_deeper_than_its_limit() {
 }
 
 #[test]
-#[ignore = "mireljs: does not reject realm creation on constrained stack"]
 fn no_realm_is_made_on_a_thread_without_room_for_its_scripts() {
     // G253: a thread of 2 MiB, where a page's recursion would end the
     // process, is refused a realm, and says which thread it was.
@@ -886,6 +881,69 @@ fn an_errors_stack_takes_any_value_as_the_reference_browsers_does() {
     );
 }
 
+/// The scripts' sampler (the `js-sampler` tool): on, a hot loop in `a.js`
+/// samples as `a.js`; a page that overrides what an error's stack reads
+/// sees nothing of it.
+#[cfg(feature = "js-sampler")]
+mod sampler_tests {
+    use super::*;
+    use crate::quickjs::sampler_for_tests as sampler;
+
+    fn sampled(source: &str) -> (Completion, Vec<(String, u64)>) {
+        sampler::force(Some(1));
+        let mut realm = realm();
+        sampler::force(None);
+        realm
+            .run(
+                &script(
+                    "function warm() { var x = 0; for (var i = 0; i < 1e5; i++) x += i; return x; }\
+                     warm();",
+                ),
+                &mut Recorder::default(),
+            )
+            .expect("the page's own runs");
+        let hot = Script {
+            url: "https://example.com/a.js",
+            ..script(source)
+        };
+        let done = realm.run(&hot, &mut Recorder::default()).expect("it runs");
+        (done, realm.samples())
+    }
+
+    const HOT_FN: &str = "function hot() { var x = 0; for (var i = 0; i < 3e6; i++) x = (x + i) % 1000003; return x; }";
+    const HOT: &str = "function hot() { var x = 0; for (var i = 0; i < 3e6; i++) x = (x + i) % 1000003; return x; }\
+                       String(hot());";
+
+    #[test]
+    fn a_hot_loop_samples_as_its_script() {
+        let (_, samples) = sampled(HOT);
+        let total: u64 = samples.iter().map(|(_, n)| n).sum();
+        let a: u64 = samples
+            .iter()
+            .filter(|(url, _)| url.ends_with("/a.js"))
+            .map(|(_, n)| n)
+            .sum();
+        assert!(total >= 10, "{samples:?}");
+        assert!(a * 10 >= total * 9, "{samples:?}");
+    }
+
+    #[test]
+    fn a_page_overriding_the_stack_sees_nothing_of_the_sampler() {
+        let watch = "var calls = 0;\
+                     Error.prepareStackTrace = function () { calls++; return ''; };\
+                     Error.stackTraceLimit = 50;\
+                     Object.defineProperty(Error.prototype, 'stack', { get: function () { calls++; }, configurable: true });\
+                     var RealError = Error; Error = function () { calls++; return new RealError(); };";
+        let (done, samples) = sampled(&format!("{watch}{HOT_FN} String(hot()) + ' ' + calls"));
+        assert!(!samples.is_empty());
+        let (plain, _) = sampled(HOT);
+        let Completion::String(plain) = plain else {
+            panic!("{plain:?}")
+        };
+        assert_eq!(done, Completion::String(format!("{plain} 0")));
+    }
+}
+
 /// A realm whose bootstrap its heap refuses is not made, and goes
 /// cleanly: a debug build's guarded natives go before its context, or
 /// QuickJS finds the realm's objects still held as its runtime goes.
@@ -950,7 +1008,6 @@ mod agent_tests {
     /// is the agent's, and grows by [`crate::REALM_HEAP`] for its second
     /// realm, so that one of two holds what a realm of its own could not.
     #[test]
-    #[ignore = "mireljs: shared agent heap limit differs from QuickJS"]
     fn realms_of_an_agent_share_its_heap() {
         let limits = Limits {
             heap: 64 << 20,
@@ -1004,7 +1061,6 @@ mod agent_tests {
     /// first's limit, 64 MiB more for each after it, up to 1 GiB; as they
     /// go, back down, but never under what the runtime holds.
     #[test]
-    #[ignore = "mireljs: multi-realm agent bootstrap redefines document"]
     fn an_agents_heap_grows_and_shrinks_with_its_realms() {
         let limits = Limits {
             heap: 64 << 20,
@@ -1041,7 +1097,6 @@ mod agent_tests {
     /// without its host counted (Google Images, 2026-11-19: "no script
     /// is running" from the bootstrap's `released`, twice a load).
     #[test]
-    #[ignore = "mireljs: cross-realm GC release timing differs from QuickJS"]
     fn a_realms_objects_collected_in_anothers_run_are_released_to_it_later() {
         let (mut a, mut b) = two(Limits::default());
         let mut a_host = Recorder::default();
@@ -1208,6 +1263,7 @@ mod frame_tests {
         // The heap grew with it in the reaching run, under its lock.
         let grown = Limits::default().heap + crate::REALM_HEAP;
         assert_eq!(agent.heap_limit(), grown);
+        assert_eq!(agent.runtime_limit(), i64::try_from(grown).unwrap());
         assert!(agent.take_unborn(5).is_none(), "lent to its realm");
         let mut child = agent.take_made(5).expect("made");
         let child_host = child.reclaim().expect("its document, lent to it");
@@ -1353,7 +1409,7 @@ fn stacks_and_messages_are_written_as_the_reference_writes_them() {
             &mut host,
             "function named() {\n  return new Error('x').stack;\n}\nnamed()"
         ),
-        "Error: x\n    at named (https://example.com/page.html:2:10)\n    \
+        "Error: x\n    at named (https://example.com/page.html:2:14)\n    \
          at https://example.com/page.html:4:1"
     );
     let from_string = run(
@@ -1401,7 +1457,6 @@ fn stacks_and_messages_are_written_as_the_reference_writes_them() {
 /// string for an object QuickJS gives an own stack (a DOMException), as
 /// the WebGPU CTS checks.
 #[test]
-#[ignore = "mireljs: stack formatting depends on Error.prototype.stack"]
 fn a_stack_is_written_whatever_the_page_put_on_the_built_ins() {
     let mut realm = realm();
     let mut host = Recorder::default();

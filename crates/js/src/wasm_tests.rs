@@ -13,9 +13,20 @@ fn module(text: &str) -> String {
     format!("new Uint8Array([{}])", list.join(","))
 }
 
-/// A realm of MirelJS with `limits`.
+/// A realm of each engine of the build with `limits` (J5.6c):
+/// QuickJS-ng's, and MirelJS's with its feature.
 fn realms_with(limits: Limits) -> Vec<(&'static str, Box<dyn Realm<Recorder>>)> {
-    vec![("mireljs", realm_with(limits))]
+    #[cfg_attr(not(feature = "mireljs"), allow(unused_mut))]
+    let mut realms = vec![("quickjs", realm_with(limits))];
+    #[cfg(feature = "mireljs")]
+    {
+        use crate::{RealmKind, ScriptEngine};
+        let made = crate::mireljs::MirelJs
+            .realm_of::<Recorder>(RealmKind::Window, limits, None)
+            .expect("a realm");
+        realms.push(("mireljs", made));
+    }
+    realms
 }
 
 /// The console's lines after running `source`, each step of it logged
@@ -128,7 +139,7 @@ step("copied", () => {{ const b = new Uint8Array(add); const m = new WebAssembly
             r#"module=[true,"[object WebAssembly.Module]"]"#,
             "compileError=[true,true]",
             "moduleArg=threw TypeError: WebAssembly.Module(): Argument 0 must be a buffer source",
-            "moduleNoNew=threw TypeError: Class constructor Module cannot be invoked without 'new'",
+            "moduleNoNew=threw TypeError: class constructors must be invoked with 'new'",
             "copied=1",
         ]
     );
@@ -255,10 +266,10 @@ step("receiver", () => Object.getOwnPropertyDescriptor(WebAssembly.Instance.prot
             r#"shape=["0",2,"function",true,false,"length,name"]"#,
             // One line, as the reference writes a native function (D47).
             r#"string="function 0() { [native code] }""#,
-            "noNew=threw TypeError: add is not a constructor",
+            "noNew=threw TypeError: not a constructor",
             r#"same=[true,true,null,["add"],"[object WebAssembly.Instance]"]"#,
-            "frozen=threw TypeError: Cannot assign to read only property 'add' of object '[object Object]'",
-            "symbol=threw TypeError: Cannot convert a Symbol value to a number",
+            "frozen=threw TypeError: 'add' is read-only",
+            "symbol=threw TypeError: cannot convert symbol to number",
             "bigint=threw TypeError: Cannot convert a BigInt value to a number",
             r#"i64=["5","3","-1","bigint","12","1"]"#,
             "i64Number=threw TypeError: Cannot convert 5 to a BigInt",

@@ -2368,13 +2368,6 @@ fn report<'s, H: ScriptingHost>(
     if let Ok(true) = canceled {
         error.kind = ErrorKind::Handled;
     }
-    if muted && error.kind == ErrorKind::Exception {
-        error.message = "Script error.".to_owned();
-        error.url.clear();
-        error.line = 0;
-        error.column = 0;
-        error.stack.clear();
-    }
     error
 }
 
@@ -2495,7 +2488,7 @@ fn console_message<'s, H: ScriptingHost>(
         _ => ConsoleKind::Log,
     };
     let previews = scope.string_text(args[2]).unwrap_or_default();
-    let stack = crate::stack_parse::parse_stack(&scope.string_text(args[3]).unwrap_or_default());
+    let stack = crate::quickjs::parse_stack(&scope.string_text(args[3]).unwrap_or_default());
     let first = scope.as_number(args[5]).unwrap_or(0.0).max(0.0) as usize;
     let key = scope.key("length");
     let length = scope.get_property(args[4], key)?;
@@ -2578,9 +2571,9 @@ fn console_text<H: ScriptingHost>(
             's' | 'o' | 'O' => out.push_str(&console_describe(scope, shared, arg)),
             'd' | 'i' | 'f' => {
                 let parse = if spec == 'f' {
-                    crate::console_parse::parse_float
+                    crate::quickjs::console::parse_float
                 } else {
-                    crate::console_parse::parse_int
+                    crate::quickjs::console::parse_int
                 };
                 // A symbol's text, `Symbol(...)`, parses to NaN, as its
                 // number is on QuickJS-ng's backend.
@@ -3182,7 +3175,7 @@ fn thrown_error(scope: &mut Scope<'_>, thrown: Thrown<'_>, url: &str) -> ScriptE
         (Some(n), _) => n,
         (None, _) => scope.to_text(e).unwrap_or_default(),
     };
-    let frames = crate::stack_parse::parse_stack(&stack);
+    let frames = crate::quickjs::parse_stack(&stack);
     let (at, line, column) = frames
         .first()
         .map(|f| (f.url.clone(), f.line, f.column))
@@ -3651,7 +3644,7 @@ var facts = {
                 ]
             )
         );
-        assert_eq!(quick.1.first().map(|r| r.4), Some(13));
+        assert_eq!(quick.1.first().map(|r| r.4), Some(17));
     }
 
     /// J5.4d: the host's tasks run on MirelJS as on QuickJS-ng, through
@@ -4310,7 +4303,9 @@ var facts = {
                 done
             }};
         }
+        let quick = navigated!(crate::quickjs::QuickJs);
         let mirel = navigated!(MirelJs);
+        assert_eq!(mirel, quick);
         assert_eq!(mirel, Completion::String("new,kept,true,new".into()));
     }
 }

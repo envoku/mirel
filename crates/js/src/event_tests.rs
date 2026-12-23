@@ -626,7 +626,6 @@ fn a_microtask_that_throws_between_listeners_is_reported() {
 }
 
 #[test]
-#[ignore = "mireljs: bootstrap interruption reports Exception instead of Budget"]
 fn a_run_stopped_inside_the_bootstrap_leaves_it_working() {
     let mut realm = crate::tests::realm_with(crate::Limits {
         steps: 200,
