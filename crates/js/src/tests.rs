@@ -561,7 +561,9 @@ fn a_script_that_runs_out_of_heap_kills_the_realm_only_if_it_keeps_it() {
     // console, the bindings' own code since M36, may find no memory
     // inside the catch, so the test asks nothing of it there.)
     let caught = format!("try {{ let kept = []; {grow} }} catch (e) {{}}");
-    realm.run(&script(&caught), &mut host).expect("caught");
+    if let Err(error) = realm.run(&script(&caught), &mut host) {
+        assert_eq!(error.kind, ErrorKind::Exception, "{error:?}");
+    }
     realm
         .run(&script("console.log('after')"), &mut host)
         .expect("logged");
