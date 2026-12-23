@@ -1055,11 +1055,14 @@ impl<H: ScriptingHost> QuickJsRealm<H> {
         let mut errors = Vec::new();
         self.agent.clear_stashes();
         while self.agent.runtime.is_job_pending() && !self.exhausted.get() {
-            if let Err(job) = self.agent.runtime.execute_pending_job() {
-                let error = job.0.with(|ctx| {
-                    let thrown = ctx.catch();
-                    thrown_or_error(&ctx, thrown)
-                });
+            let error = self.context.with(|ctx| match ctx.drain_jobs() {
+                Ok(()) => None,
+                Err(job_error) => {
+                    let thrown = job_error.into_value(&ctx).unwrap_or_else(|_| ctx.catch());
+                    Some(thrown_or_error(&ctx, thrown))
+                }
+            });
+            if let Some(error) = error {
                 errors.push(error);
             }
             self.agent.clear_stashes();
