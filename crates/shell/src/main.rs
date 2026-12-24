@@ -2009,7 +2009,7 @@ mod tests {
         assert!(blocks >= 4, "the platform module's blocks found: {blocks}");
         assert_eq!(bytecode_blocks, 1, "the bytecode's one reviewed block");
         assert_eq!(av1_blocks, AV1_BLOCKS, "the AV1 module's reviewed blocks");
-        assert_eq!(stack_blocks, 3, "the stack module's reviewed blocks");
+        assert_eq!(stack_blocks, 2, "the stack module's reviewed blocks");
         assert_eq!(sampler_blocks, 2, "the sampler's reviewed blocks");
         assert_eq!(wasm_blocks, 1, "the WebAssembly memory's reviewed block");
         assert_eq!(bytes_in_blocks, 1, "the bytes in's reviewed block");

@@ -71,25 +71,8 @@ fn stack_bounds() -> Option<(usize, usize)> {
     (ok && !low.is_null() && size > 0).then(|| (low as usize, low as usize + size))
 }
 
-/// The lowest and highest addresses of the calling thread's stack.
-#[cfg(target_os = "macos")]
-fn stack_bounds() -> Option<(usize, usize)> {
-    // SAFETY: both calls only read the calling thread's own stack's
-    // address (its highest) and size; the thread is alive throughout.
-    let (top, size) = unsafe {
-        let thread = libc::pthread_self();
-        (
-            libc::pthread_get_stackaddr_np(thread) as usize,
-            libc::pthread_get_stacksize_np(thread),
-        )
-    };
-    (top != 0 && size > 0)
-        .then(|| Some((top.checked_sub(size)?, top)))
-        .flatten()
-}
-
 /// Elsewhere nothing is known: no realm is made.
-#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn stack_bounds() -> Option<(usize, usize)> {
     None
 }

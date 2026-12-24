@@ -33,10 +33,6 @@ jobs:
             target: x86_64-pc-windows-msvc
             bin: mirel-browser.exe
             archive: mirel-x86_64-pc-windows-msvc.zip
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            bin: mirel-browser
-            archive: mirel-aarch64-apple-darwin.tar.gz
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/rust

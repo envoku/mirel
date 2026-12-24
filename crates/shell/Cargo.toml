@@ -51,9 +51,6 @@ windows-sys.workspace = true
 # The audio output, WASAPI (M40).
 windows.workspace = true
 
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit.workspace = true
-
 [dev-dependencies]
 # The scripted server, and the bundled font, the session's tests run on.
 net = { workspace = true, features = ["test-server"] }

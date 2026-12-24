@@ -144,7 +144,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -162,15 +162,6 @@ jobs:
       # so and pass. Linux's job runs them on Mesa's software Vulkan.
       - if: runner.os == 'Windows'
         run: echo "WGPU_BACKEND=vulkan" >> "$GITHUB_ENV"
-        shell: bash
-      # macOS's runner takes the web-platform tests about 2.5 times as
-      # long as the reference machine (1,090 s against 430 s): a test
-      # whose page plays media or renders sound, in real time, is given
-      # three times its wait there, as wptrunner's --timeout-multiplier
-      # gives a slow runner (crates/engine/tests/wpt.rs; CI 44740188267,
-      # preserves-pitch.html).
-      - if: runner.os == 'macOS'
-        run: echo "MIREL_WPT_TIMEOUT_MULTIPLIER=3" >> "$GITHUB_ENV"
         shell: bash
       # Every test binary runs, and the step after too, whatever fails:
       # one run says all that does.

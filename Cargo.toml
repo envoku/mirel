@@ -214,7 +214,6 @@ windows = { version = "0.62", features = [
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Variant",
 ] }
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSWorkspace"] }
 
 # The JavaScript engine (M24, roadmap D1, docs/design/scripting.md):
 # QuickJS-ng, which rquickjs-sys builds from its C source with `cc`,

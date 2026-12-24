@@ -44,15 +44,7 @@ fn profile_directory_in(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBu
                 .join("Profile"),
         )
     }
-    #[cfg(target_os = "macos")]
-    {
-        Some(
-            absolute("HOME")?
-                .join("Library/Application Support")
-                .join("MirelBrowser/Profile"),
-        )
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(windows))]
     {
         let data = match absolute("XDG_DATA_HOME") {
             Some(data) => data,
@@ -97,15 +89,7 @@ pub(crate) fn open_path(path: &std::path::Path, reveal: bool) -> Result<(), Stri
             command.arg(path);
         }
     }
-    #[cfg(target_os = "macos")]
-    {
-        command = std::process::Command::new("open");
-        if reveal {
-            command.arg("-R");
-        }
-        command.arg(path);
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(windows))]
     {
         command = std::process::Command::new("xdg-open");
         match (reveal, path.parent()) {
@@ -148,11 +132,7 @@ pub(crate) fn reduced_motion() -> Option<bool> {
     {
         windows::reduced_motion()
     }
-    #[cfg(target_os = "macos")]
-    {
-        macos::reduced_motion()
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(windows))]
     {
         None
     }
@@ -1916,16 +1896,6 @@ mod windows {
     }
 }
 
-#[cfg(target_os = "macos")]
-mod macos {
-    use objc2_app_kit::NSWorkspace;
-
-    pub(super) fn reduced_motion() -> Option<bool> {
-        let workspace = NSWorkspace::sharedWorkspace();
-        Some(workspace.accessibilityDisplayShouldReduceMotion())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2003,16 +1973,7 @@ mod tests {
                 None
             );
         }
-        #[cfg(target_os = "macos")]
-        {
-            assert_eq!(
-                profile_directory_in(env(&[("HOME", "/Users/u")])),
-                Some(PathBuf::from(
-                    "/Users/u/Library/Application Support/MirelBrowser/Profile"
-                ))
-            );
-        }
-        #[cfg(not(any(windows, target_os = "macos")))]
+        #[cfg(not(windows))]
         {
             assert_eq!(
                 profile_directory_in(env(&[("HOME", "/home/u")])),
