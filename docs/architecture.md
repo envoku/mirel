@@ -1,6 +1,6 @@
 # Mirel Browser — Architecture
 
-A hobby browser engine in Rust. Goal: a clean vertical slice now, with a
+A browser engine in Rust. Goal: a clean vertical slice now, with a
 crate architecture shaped like a real engine (Chromium/Blink-style layered
 components) so that growth never requires a restructure.
 

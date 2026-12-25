@@ -652,12 +652,12 @@ mod tests {
     #[test]
     fn parses_a_small_document() {
         let doc = parse_document(
-            "<html><body><h1>Hello from Mirel Browser</h1><p>A hobby browser engine in Rust.</p></body></html>",
+            "<html><body><h1>Hello from Mirel Browser</h1><p>A browser engine in Rust.</p></body></html>",
         )
         .expect("parsing never fails");
         assert_eq!(
             doc.text_content(),
-            "Hello from Mirel BrowserA hobby browser engine in Rust."
+            "Hello from Mirel BrowserA browser engine in Rust."
         );
     }
 

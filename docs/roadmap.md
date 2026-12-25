@@ -1,6 +1,6 @@
 # Mirel Browser — Master Roadmap
 
-> Status: v1.0 · 2026-09-30 · Owner: the project (single-developer cadence unless noted)
+> Status: v1.0 · 2026-09-30 · Owner: the project
 > This is the canonical plan. `docs/architecture.md` is the binding layering
 > contract; this document is the binding schedule, scope, and decision record.
 > When work changes the plan, update this file in the same commit.
@@ -15,7 +15,7 @@
 - **Every item is actionable**: it names a crate, an API, a spec section, or
   a measurable outcome. "Improve layout" is not an item; "implement margin
   collapsing between adjacent siblings per CSS2 §8.3.1" is.
-- **Effort bands** (single developer, part-time cadence):
+- **Effort bands**:
   - `S` — hours to a day
   - `M` — a few days to two weeks
   - `L` — two weeks to two months
@@ -4487,10 +4487,10 @@ site sweep or the dogfood sessions show a site breaking on it.
   them off. The one-process build and `--print-to-pdf`, whose pages are
   the browser's own process's, run them only when `--enable-scripts`
   asks.
-- **R3 — Single-developer throughput.** Phases marked XR are
-  year-scale at hobby cadence. Mitigation: milestones stay vertical and
-  demoable (motivation + integration risk control); parallel tracks
-  (net vs layout) allow context switching.
+- **R3 — Long-horizon XR phases.** Phases marked XR are year-scale.
+  Mitigation: milestones stay vertical and demoable (motivation +
+  integration risk control); parallel tracks (net vs layout) allow
+  context switching.
 - **R4 — FFI rot.** quickjs-ng / wgpu / rustls move; pinned versions
   rot. Mitigation: T3.1 quarterly audit; upgrade windows scheduled, not
   surprise.

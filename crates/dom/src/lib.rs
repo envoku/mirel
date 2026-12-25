@@ -300,7 +300,7 @@ mod tests {
         let h1 = Element::new("h1").text("Hello from Mirel Browser");
         let p = Element::new("p")
             .attr("class", "tagline")
-            .text("A hobby browser engine in Rust.");
+            .text("A browser engine in Rust.");
         let body = Element::new("body").push(h1).push(p);
         Node::document(vec![Element::new("html").push(body).into()])
     }
@@ -380,7 +380,7 @@ mod tests {
         let tree = sample_tree();
         assert_eq!(
             tree.text_content(),
-            "Hello from Mirel BrowserA hobby browser engine in Rust."
+            "Hello from Mirel BrowserA browser engine in Rust."
         );
     }
 
