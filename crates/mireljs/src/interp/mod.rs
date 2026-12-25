@@ -1763,9 +1763,8 @@ impl Agent {
                     }
                     Op::GetNamed => {
                         let (o, k, ic) = (r.u(), r.u(), r.u());
-                        let key = self.key_constant(u, fi, k);
                         let target = self.reg(base, o);
-                        self.vm.acc = tri!(self.get_named(u, fi, ic, target, key), start);
+                        self.vm.acc = tri!(self.get_named(u, fi, ic, target, k), start);
                     }
                     Op::GetKeyed => {
                         let (o, _ic) = (r.u(), r.u());
@@ -1776,10 +1775,9 @@ impl Agent {
                     }
                     Op::SetNamed => {
                         let (o, k, ic) = (r.u(), r.u(), r.u());
-                        let key = self.key_constant(u, fi, k);
                         let target = self.reg(base, o);
                         let v = self.vm.acc;
-                        tri!(self.set_named(u, fi, ic, target, key, v, strict), start);
+                        tri!(self.set_named(u, fi, ic, target, k, v, strict), start);
                         // A setter run by the store leaves its own result
                         // here: an assignment's value is what it stored.
                         self.vm.acc = v;
@@ -1863,6 +1861,19 @@ impl Agent {
                                 || Value::double(f64::from(i) - f64::from(j)),
                                 Value::int,
                             ),
+                            (Op::Mul, Some(i), Some(j)) => match i.checked_mul(j) {
+                                Some(0) if (i < 0) != (j < 0) => Value::double(-0.0),
+                                Some(n) => Value::int(n),
+                                None => Value::double(f64::from(i) * f64::from(j)),
+                            },
+                            (Op::Mod, Some(i), Some(j)) => match i.checked_rem(j) {
+                                // The sign of a zero remainder is the dividend's.
+                                Some(0) if i < 0 => Value::double(-0.0),
+                                Some(n) => Value::int(n),
+                                // Division by zero and MIN % -1 must use
+                                // Number arithmetic, not a trapping integer op.
+                                None => tri!(self.numeric_binary(op, a, b), start),
+                            },
                             (Op::BitOr, Some(i), Some(j)) => Value::int(i | j),
                             (Op::BitAnd, Some(i), Some(j)) => Value::int(i & j),
                             (Op::BitXor, Some(i), Some(j)) => Value::int(i ^ j),

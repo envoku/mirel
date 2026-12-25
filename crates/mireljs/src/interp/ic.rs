@@ -151,6 +151,34 @@ impl Agent {
             .unwrap_or_default()
     }
 
+    /// A named instruction needs its key and the feedback for the same
+    /// installed function. Read both through a single generation-checked
+    /// unit lookup; retain the key even on hits for the debug crosscheck.
+    #[inline]
+    fn named_site(&self, unit: u32, func: u32, k: usize, ic: usize) -> (PropertyKey, Ic) {
+        let Some(u) = self.vm.unit(unit) else {
+            debug_assert!(false, "a name read from a missing unit");
+            return (PropertyKey::Index(0), Ic::Empty);
+        };
+        let keys = u.keys.get(func as usize);
+        debug_assert!(
+            keys.is_some_and(|keys| keys.len() > k),
+            "a name read from a function whose names are not made"
+        );
+        let key = keys
+            .and_then(|keys| keys.get(k))
+            .copied()
+            .flatten()
+            .unwrap_or(PropertyKey::Index(0));
+        let feedback = u
+            .feedback
+            .get(func as usize)
+            .and_then(|f| f.get(ic))
+            .copied()
+            .unwrap_or_default();
+        (key, feedback)
+    }
+
     /// Writes feedback slot `ic`, the function's slots made on its
     /// first write.
     fn set_ic(&mut self, unit: u32, func: u32, ic: usize, value: Ic) {
@@ -333,14 +361,14 @@ impl Agent {
         func: u32,
         ic: usize,
         target: Value,
-        key: PropertyKey,
+        k: usize,
     ) -> Res<Value> {
         let Some(o) = target.as_object().filter(|_| self.vm.ics) else {
-            return self.get_value(target, key);
+            return self.get_value(target, self.key_constant(unit, func, k));
         };
+        let (key, one) = self.named_site(unit, func, k, ic);
         // A monomorphic site's value here, read as directly as can be;
         // the rest out of the loop's way.
-        let one = self.ic(unit, func, ic);
         let hit = match one {
             Ic::Own { shape, slot } => self.heap.cached_own(o, shape, slot),
             Ic::Proto {
@@ -461,16 +489,16 @@ impl Agent {
         func: u32,
         ic: usize,
         target: Value,
-        key: PropertyKey,
+        k: usize,
         value: Value,
         strict: bool,
     ) -> Res<()> {
         let Some(o) = target.as_object().filter(|_| self.vm.ics) else {
-            return self.set_value(target, key, value, strict);
+            return self.set_value(target, self.key_constant(unit, func, k), value, strict);
         };
+        let (key, one) = self.named_site(unit, func, k, ic);
         // A monomorphic site's own write here; the rest out of the
         // loop's way.
-        let one = self.ic(unit, func, ic);
         if let Ic::Own { shape, slot } = one
             && self.heap.cached_store(o, shape, slot, value)
         {
