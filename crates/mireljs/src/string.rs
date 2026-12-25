@@ -30,6 +30,23 @@ use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
+/// Borrow UTF-16 units without a temporary heap allocation for short text.
+/// UTF-8's byte length is an upper bound on its UTF-16 length.
+pub(crate) fn with_utf16<R>(text: &str, f: impl FnOnce(&[u16]) -> R) -> R {
+    const SHORT: usize = 64;
+    if text.len() > SHORT {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        return f(&units);
+    }
+    let mut units = [0u16; SHORT];
+    let mut len = 0;
+    for (slot, unit) in units.iter_mut().zip(text.encode_utf16()) {
+        *slot = unit;
+        len += 1;
+    }
+    f(units.get(..len).unwrap_or_default())
+}
+
 /// Below this many units a concatenation copies into a flat string: a
 /// buffer is for strings that grow.
 pub(crate) const BUFFER_FROM: usize = 64;
@@ -217,7 +234,32 @@ impl StringCell {
     }
 
     pub(crate) fn to_units(&self) -> Vec<u16> {
-        self.iter().collect()
+        match &self.units {
+            Units::Latin1(bytes) => bytes.iter().map(|&b| u16::from(b)).collect(),
+            Units::Utf16(units) => units.to_vec(),
+            Units::Window { buffer, start, end } => {
+                let buffer = buffer.borrow();
+                let from = usize::try_from(start - buffer.origin).ok();
+                let to = usize::try_from(end - buffer.origin).ok();
+                if let (Some(from), Some(to)) = (from, to) {
+                    match &buffer.data {
+                        Data::Latin1(bytes) => {
+                            if let Some(slice) = bytes.get(from..to) {
+                                return slice.iter().map(|&b| u16::from(b)).collect();
+                            }
+                        }
+                        Data::Utf16(units) => {
+                            if let Some(slice) = units.get(from..to) {
+                                return slice.to_vec();
+                            }
+                        }
+                    }
+                }
+                drop(buffer);
+                // Retain the iterator's defensive fallback for invalid windows.
+                self.iter().collect()
+            }
+        }
     }
 
     /// The string as Rust text, a lone surrogate replaced.
@@ -423,12 +465,19 @@ pub(crate) fn concat_window(
     // After a, in place. (The units written are read before the buffer
     // is borrowed to write: `s + s` reads the buffer it writes.)
     if append && let Units::Window { buffer, start, .. } = &a.units {
-        let units = b.to_units();
+        // Only an aliased window must be copied before borrowing the buffer
+        // mutably. Flat strings and other buffers can be read in place.
+        let units =
+            matches!(&b.units, Units::Window { buffer: other, .. } if Rc::ptr_eq(buffer, other))
+                .then(|| b.to_units());
         let mut buf = buffer.borrow_mut();
         {
             let mut copied = grow(&mut buf, 0, lb);
             let at = usize::try_from(buf.used_end - buf.origin).unwrap_or(0);
-            copied += write_units(&mut buf.data, at, &units);
+            copied += match &units {
+                Some(units) => write_units(&mut buf.data, at, units),
+                None => write_cell(&mut buf.data, at, b),
+            };
             buf.used_end += isize::try_from(lb).unwrap_or(0);
             let new_end = buf.used_end;
             let previous = buf.owner.take();
@@ -439,13 +488,18 @@ pub(crate) fn concat_window(
     }
     // Before b, in place.
     if before_b && let Units::Window { buffer, end, .. } = &b.units {
-        let units = a.to_units();
+        let units =
+            matches!(&a.units, Units::Window { buffer: other, .. } if Rc::ptr_eq(buffer, other))
+                .then(|| a.to_units());
         let mut buf = buffer.borrow_mut();
         {
             let mut copied = grow(&mut buf, la, 0);
             buf.used_start -= isize::try_from(la).unwrap_or(0);
             let at = usize::try_from(buf.used_start - buf.origin).unwrap_or(0);
-            copied += write_units(&mut buf.data, at, &units);
+            copied += match &units {
+                Some(units) => write_units(&mut buf.data, at, units),
+                None => write_cell(&mut buf.data, at, a),
+            };
             let new_start = buf.used_start;
             let previous = buf.owner.take();
             drop(buf);
@@ -682,8 +736,7 @@ impl Atoms {
     }
 
     pub(crate) fn intern_str(&mut self, text: &str) -> Atom {
-        let units: Vec<u16> = text.encode_utf16().collect();
-        self.intern(&units)
+        with_utf16(text, |units| self.intern(units))
     }
 
     pub(crate) fn units(&self, atom: Atom) -> &[u16] {
@@ -709,6 +762,40 @@ mod tests {
 
     fn units(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()
+    }
+
+    #[test]
+    fn short_utf16_names_match_the_full_encoding() {
+        for text in [
+            String::new(),
+            "hello".into(),
+            "caf\u{e9}".into(),
+            "\u{1f600}".repeat(16),
+            "x".repeat(64),
+            "z".repeat(65),
+        ] {
+            let expected: Vec<_> = text.encode_utf16().collect();
+            with_utf16(&text, |units| assert_eq!(units, expected));
+        }
+    }
+
+    #[test]
+    fn extending_windows_preserves_aliases_and_utf16() {
+        let a = StringCell::from_str(&"a".repeat(64));
+        let b = StringCell::from_str("b");
+        let (prefix, ..) = concat_window(&a, &b);
+        let (doubled, ..) = concat_window(&prefix, &prefix);
+        assert_eq!(doubled.to_text(), prefix.to_text().repeat(2));
+        let (wide, ..) = concat_window(&doubled, &StringCell::from_units(&[0xd800]));
+        let mut expected = doubled.to_units();
+        expected.push(0xd800);
+        assert_eq!(wide.to_units(), expected);
+        let (other, ..) = concat_window(&StringCell::from_str(&"λ".repeat(64)), &b);
+        let (joined, ..) = concat_window(&other, &wide);
+        let mut expected = other.to_units();
+        expected.extend(wide.to_units());
+        assert_eq!(joined.to_units(), expected);
+        assert_eq!(prefix.to_text(), format!("{}b", "a".repeat(64)));
     }
 
     #[test]

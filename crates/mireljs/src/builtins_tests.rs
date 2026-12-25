@@ -1879,3 +1879,27 @@ rows.length + ' ' + bad.slice(0, 3).join('; ')"#;
 fn power_of_two_radix_strings_of_53_to_60_bits_round_once() {
     assert_eq!(text(RADIX_ROWS), "240 ");
 }
+
+#[test]
+fn indexed_strings_preserve_coercion_order_and_utf16_under_collection() {
+    let mut agent = Agent::new(AgentOptions::default());
+    agent.set_stress(true);
+    assert_eq!(
+        text_in(
+            &mut agent,
+            r#"
+        let s = 'x'.repeat(100) + '\uD83D\uDE00\uD800';
+        let order = '';
+        let obj = {toString(){order+='s';return 'abc'}};
+        let index = {valueOf(){order+='i';return 1}};
+        let x = String.prototype.charAt.call(obj, index);
+        let n = s.charCodeAt({valueOf(){let a=[];for(let i=0;i<20;i++)a.push({i});return 100}});
+        [x,order,n,s.codePointAt(100),s.codePointAt(101),s.codePointAt(102),
+         s.at(-1).charCodeAt(0), s.charAt(103)==='',
+         Number.isNaN(s.charCodeAt(Infinity)),s.codePointAt(-1)===undefined,
+         [...s].length,[...s].at(-2).length,[...s].at(-1).charCodeAt(0)].join(',')
+    "#
+        ),
+        "b,si,55357,128512,56832,55296,55296,true,true,true,102,2,55296"
+    );
+}
