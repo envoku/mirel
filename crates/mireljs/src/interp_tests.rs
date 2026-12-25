@@ -84,6 +84,24 @@ fn expressions_and_bindings() {
 }
 
 #[test]
+fn integer_multiply_and_remainder_preserve_number_edges_and_coercion() {
+    assert_eq!(
+        run(
+            "function mul(a,b){return a*b;} function rem(a,b){return a%b;} \
+        Object.is(mul(0,-3),-0) && Object.is(mul(-3,0),-0) && \
+        Object.is(mul(0,3),0) && mul(2147483647,2)===4294967294 && \
+        mul(-2147483648,-1)===2147483648 && mul(-3,4)===-12 && \
+        rem(7,-3)===1 && rem(-7,3)===-1 && Object.is(rem(-6,3),-0) && \
+        Object.is(rem(-2147483648,-1),-0) && Number.isNaN(rem(2,0)) && \
+        Number.isNaN(rem(Infinity,2)) && rem(3.5,2)===1.5 && \
+        mul(2n,3n)===6n && rem(-7n,3n)===-1n && \
+        mul({valueOf(){return 2}},3)===6 && rem({valueOf(){return 7}},3)===1"
+        ),
+        "true"
+    );
+}
+
+#[test]
 fn functions_closures_and_recursion() {
     // A sloppy call with no receiver gets the global object.
     assert_eq!(

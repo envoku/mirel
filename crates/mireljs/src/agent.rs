@@ -249,14 +249,11 @@ impl Agent {
             .flatten()
             .filter(|r| r.strong)
             .map(|r| r.value);
-        let roots: Vec<Value> = self
-            .handles
-            .iter()
-            .copied()
-            .chain(strong)
-            .chain(self.vm.roots())
-            .chain(std::iter::once(self.thrown.0))
-            .collect();
+        let mut roots = Vec::with_capacity(self.handles.len() + self.vm.frames.len() * 6 + 64);
+        roots.extend(self.handles.iter().copied());
+        roots.extend(strong);
+        self.vm.append_roots(&mut roots);
+        roots.push(self.thrown.0);
         if full {
             self.heap.collect(roots);
         } else {
@@ -703,8 +700,7 @@ impl<'a> Scope<'a> {
 
     /// The key a name makes: an array index or an atom.
     pub fn key(&mut self, name: &str) -> PropertyKey {
-        let units: Vec<u16> = name.encode_utf16().collect();
-        self.agent.heap.atoms.key(&units)
+        crate::string::with_utf16(name, |units| self.agent.heap.atoms.key(units))
     }
 
     /// The key a string or symbol held by `local` makes (ToPropertyKey
@@ -714,8 +710,8 @@ impl<'a> Scope<'a> {
         match value.as_reference() {
             Some((RefKind::Symbol, i)) => Some(PropertyKey::Symbol(i)),
             Some((RefKind::String, i)) => {
-                let units = self.agent.heap.strings.get(i)?.to_units();
-                Some(self.agent.heap.atoms.key(&units))
+                let cell = self.agent.heap.strings.get(i)?;
+                Some(self.agent.heap.atoms.key_of(cell))
             }
             _ => None,
         }

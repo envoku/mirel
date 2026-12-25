@@ -187,20 +187,23 @@ fn string_iterator_next(agent: &mut Agent, c: Call) -> Res<Value> {
         [s, p] => (*s, p.as_number().unwrap_or(0.0) as usize),
         _ => return agent.iter_result(Value::UNDEFINED, true),
     };
-    let units = match agent.string_units(s) {
-        Some(u) if pos < u.len() => u,
-        _ => {
-            agent.set_internal(c.this, 0, Value::UNDEFINED);
-            return agent.iter_result(Value::UNDEFINED, true);
-        }
+    let units = s.as_string().and_then(|i| agent.heap.strings.get(i));
+    let Some(first) = units
+        .filter(|cell| pos < cell.len())
+        .and_then(|cell| cell.unit(pos))
+    else {
+        agent.set_internal(c.this, 0, Value::UNDEFINED);
+        return agent.iter_result(Value::UNDEFINED, true);
     };
-    let first = units.get(pos).copied().unwrap_or(0);
-    let pair = (0xd800..0xdc00).contains(&first)
-        && units
-            .get(pos + 1)
-            .is_some_and(|u| (0xdc00..0xe000).contains(u));
-    let end = if pair { pos + 2 } else { pos + 1 };
+    let second = units.and_then(|cell| cell.unit(pos + 1));
+    let pair = second
+        .filter(|_| (0xd800..0xdc00).contains(&first))
+        .filter(|u| (0xdc00..0xe000).contains(u));
+    let end = pos + if pair.is_some() { 2 } else { 1 };
     agent.set_internal(c.this, 1, Value::number(end as f64));
-    let piece = agent.new_string_units(units.get(pos..end).unwrap_or(&[]))?;
+    let piece = match pair {
+        Some(second) => agent.new_string_units(&[first, second])?,
+        None => agent.new_string_units(&[first])?,
+    };
     agent.iter_result(piece, false)
 }

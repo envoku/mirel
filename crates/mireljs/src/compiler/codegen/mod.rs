@@ -497,7 +497,7 @@ impl<'s, 'a> Gen<'s, 'a> {
     }
 
     pub(super) fn name(&mut self, s: &str) -> i64 {
-        self.string(&units(s))
+        crate::string::with_utf16(s, |units| self.string(units))
     }
 
     pub(super) fn number(&mut self, n: f64) -> i64 {

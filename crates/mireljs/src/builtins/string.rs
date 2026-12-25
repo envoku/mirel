@@ -274,44 +274,73 @@ html_methods! {
     sup => "sup", "sup", None;
 }
 
-fn at(agent: &mut Agent, c: Call) -> Res<Value> {
-    let s = agent.this_units(c.this, "at")?;
-    let len = s.len() as f64;
-    let n = agent.integer(agent.arg(c, 0))?;
-    let k = if n >= 0.0 { n } else { len + n };
-    if k < 0.0 || k >= len {
-        return Ok(Value::UNDEFINED);
+/// Read at most two UTF-16 units. A primitive string is rooted by the
+/// native call frame; perform the potentially script-running index conversion
+/// before borrowing its cell again. For an object receiver, keep the existing
+/// owned ToString result across that conversion, preserving coercion order.
+fn indexed_units(
+    agent: &mut Agent,
+    c: Call,
+    method: &str,
+    relative: bool,
+) -> Res<Option<(u16, Option<u16>)>> {
+    let position = |n: f64, len: usize| {
+        let len = len as f64;
+        let k = if relative && n < 0.0 { len + n } else { n };
+        (k >= 0.0 && k < len).then_some(k as usize)
+    };
+    if let Some(index) = c.this.as_string() {
+        let len = agent.heap.strings.get(index).map_or(0, |cell| cell.len());
+        let n = agent.integer(agent.arg(c, 0))?;
+        let Some(k) = position(n, len) else {
+            return Ok(None);
+        };
+        let Some(cell) = agent.heap.strings.get(index) else {
+            return Ok(None);
+        };
+        return Ok(cell.unit(k).map(|first| (first, cell.unit(k + 1))));
     }
-    let u = s.get(k as usize).copied().unwrap_or(0);
-    agent.unit_string(u)
+    let s = agent.this_units(c.this, method)?;
+    let n = agent.integer(agent.arg(c, 0))?;
+    Ok(position(n, s.len()).and_then(|k| {
+        s.get(k)
+            .copied()
+            .map(|first| (first, s.get(k + 1).copied()))
+    }))
+}
+
+fn at(agent: &mut Agent, c: Call) -> Res<Value> {
+    match indexed_units(agent, c, "at", true)? {
+        Some((first, _)) => agent.unit_string(first),
+        None => Ok(Value::UNDEFINED),
+    }
 }
 
 fn char_at(agent: &mut Agent, c: Call) -> Res<Value> {
-    let s = agent.this_units(c.this, "charAt")?;
-    let n = agent.integer(agent.arg(c, 0))?;
-    if n < 0.0 || n >= s.len() as f64 {
-        return Ok(agent.realm().strings.empty);
+    match indexed_units(agent, c, "charAt", false)? {
+        Some((first, _)) => agent.unit_string(first),
+        None => Ok(agent.realm().strings.empty),
     }
-    let u = s.get(n as usize).copied().unwrap_or(0);
-    agent.unit_string(u)
 }
 
 fn char_code_at(agent: &mut Agent, c: Call) -> Res<Value> {
-    let s = agent.this_units(c.this, "charCodeAt")?;
-    let n = agent.integer(agent.arg(c, 0))?;
-    if n < 0.0 || n >= s.len() as f64 {
-        return Ok(Value::number(f64::NAN));
-    }
-    Ok(Value::int(i32::from(
-        s.get(n as usize).copied().unwrap_or(0),
-    )))
+    Ok(match indexed_units(agent, c, "charCodeAt", false)? {
+        Some((first, _)) => Value::int(i32::from(first)),
+        None => Value::number(f64::NAN),
+    })
 }
 
 /// CodePointAt (section 11.1.4): the code point at `i`, and its length.
 pub(crate) fn code_point(s: &[u16], i: usize) -> (u32, usize) {
-    let first = s.get(i).copied().unwrap_or(0);
+    code_point_units(
+        s.get(i).copied().unwrap_or(0),
+        i.checked_add(1).and_then(|j| s.get(j)).copied(),
+    )
+}
+
+fn code_point_units(first: u16, second: Option<u16>) -> (u32, usize) {
     if (0xd800..0xdc00).contains(&first)
-        && let Some(&second) = s.get(i + 1)
+        && let Some(second) = second
         && (0xdc00..0xe000).contains(&second)
     {
         let cp = 0x10000 + ((u32::from(first) - 0xd800) << 10) + (u32::from(second) - 0xdc00);
@@ -321,13 +350,10 @@ pub(crate) fn code_point(s: &[u16], i: usize) -> (u32, usize) {
 }
 
 fn code_point_at(agent: &mut Agent, c: Call) -> Res<Value> {
-    let s = agent.this_units(c.this, "codePointAt")?;
-    let n = agent.integer(agent.arg(c, 0))?;
-    if n < 0.0 || n >= s.len() as f64 {
-        return Ok(Value::UNDEFINED);
-    }
-    let (cp, _) = code_point(&s, n as usize);
-    Ok(Value::int(cp as i32))
+    Ok(match indexed_units(agent, c, "codePointAt", false)? {
+        Some((first, second)) => Value::int(code_point_units(first, second).0 as i32),
+        None => Value::UNDEFINED,
+    })
 }
 
 fn concat(agent: &mut Agent, c: Call) -> Res<Value> {
